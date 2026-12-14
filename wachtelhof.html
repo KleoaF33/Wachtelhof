@@ -1,0 +1,2257 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wachtelhof</title>
+<style>
+:root{--bg:#2b2118;--panel:#a9733f;--panel2:#7d5128;--slot:#d9b987;--ink:#2b1a0c;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#171210}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);font-family:Georgia,'Times New Roman',serif;color:var(--ink)}
+body{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+#app{display:flex;gap:10px;padding:10px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+canvas{width:min(100%,800px);aspect-ratio:16/9;border:4px solid var(--panel2);border-radius:6px;background:#000}
+.pnl{background:var(--panel);border:4px solid var(--panel2);border-radius:8px;padding:8px;box-shadow:inset 0 0 0 2px #c99a62}
+#inv{width:292px;position:relative;z-index:9}h3{margin:0 0 6px;font-size:16px;text-align:center}
+.game-clock{text-align:center;font-size:12px;margin:0 0 6px}
+.account-balance{text-align:center;font-size:13px;font-weight:bold;margin:0 0 6px}
+body.hofladen-open #win .pnl{width:min(550px,94vw)}
+body.menu-open #inv{z-index:6}
+body.shop-open #inv{z-index:6}
+body.trash-open #inv{z-index:6}
+body.assessment-open #win .pnl{width:min(380px,94vw)}
+body.assessment-open.assessment-filled-open #win .pnl{width:min(760px,94vw)}
+.shop-columns{display:flex;align-items:flex-start;justify-content:center;gap:12px}
+.shop-columns section{text-align:center}
+@media(max-width:850px){
+ .shop-columns{display:block}
+}
+.grid{display:grid;gap:3px;justify-content:center}
+.slot{width:var(--slot-size,48px);height:var(--slot-size,48px);background:var(--slot);border:2px solid var(--panel2);border-radius:4px;box-shadow:inset 2px 2px 0 #b3925f;display:flex;align-items:center;justify-content:center}
+.slot{position:relative}.fbar{position:absolute;left:5px;bottom:3px;height:5px;background:#5b8a3a;border:1px solid #2b1a0c;border-radius:2px;pointer-events:none}
+.mtrack{height:12px;background:#5a3b20;border:2px solid var(--panel2);border-radius:6px;margin:8px 4px;overflow:hidden}#mbar{height:100%;background:#8fc15f}
+.slot img{width:calc(var(--slot-size,48px) - 8px);height:calc(var(--slot-size,48px) - 8px);cursor:grab}.slot.over{background:#f1dca9}
+.slot.touch-selected{outline:3px solid #fff3a7;outline-offset:-3px;background:#f1dca9}
+.sex-symbol{position:absolute;top:1px;right:1px;z-index:2;width:15px;height:15px;color:#2b1a0c;font:900 14px/15px Arial,sans-serif;text-align:center;pointer-events:none}
+.item-preview{position:fixed;z-index:30;width:176px;height:176px;display:flex;align-items:center;justify-content:center;padding:8px;border:3px solid var(--panel2);border-radius:8px;background:#ead9b8;box-shadow:0 6px 20px #0009;pointer-events:none}
+.item-preview[hidden]{display:none}
+.item-preview img{width:154px;height:154px;object-fit:contain}
+.item-preview-symbol{position:absolute;top:5px;right:8px;color:#2b1a0c;font:900 23px/24px Arial,sans-serif;-webkit-text-stroke:1px #2b1a0c;text-shadow:0 0 2px #fff}
+.item-preview-genes{position:absolute;top:6px;right:34px;max-width:132px;padding:2px 4px;border-radius:3px;background:#ead9b8e8;color:#2b1a0c;font:bold 11px/1.15 Georgia,'Times New Roman',serif;text-align:right;overflow-wrap:anywhere}
+.item-preview-name{position:absolute;left:6px;right:6px;bottom:5px;overflow:hidden;padding:2px 4px;border-radius:3px;background:#ead9b8e8;color:#2b1a0c;font:bold 12px/1.2 Georgia,'Times New Roman',serif;text-align:center;text-overflow:ellipsis;white-space:nowrap}
+.dead-quail img{filter:grayscale(1) brightness(.55)}
+.dead-marker{position:absolute;top:0;right:1px;color:#7b1f1f;font:bold 16px/16px Arial,sans-serif;text-shadow:0 0 2px #fff;pointer-events:none}
+.spoiled-egg-marker{position:absolute;top:-6px;right:-4px;z-index:3;font:17px/18px Arial,sans-serif;text-shadow:0 0 3px #79a945,0 0 2px #fff;pointer-events:none}
+.slot img.marked-item{outline:3px solid var(--item-mark);outline-offset:-2px;border-radius:4px}
+.mark-menu{position:absolute;left:0;top:45px;z-index:20;display:grid;grid-template-columns:repeat(3,28px);gap:4px;padding:5px;background:#f2e3c5;border:2px solid var(--panel2);border-radius:5px;box-shadow:0 2px 8px #0008}
+.mark-option{width:28px;height:28px;padding:0;border:2px solid #fff;border-radius:4px;box-shadow:0 0 0 1px #5a3b20;cursor:pointer}
+.mark-option[aria-pressed="true"]{outline:2px solid #2b1a0c;outline-offset:1px}
+.mark-option[data-none="true"]{background:linear-gradient(135deg,#fff 46%,#b44b40 47%,#b44b40 53%,#fff 54%)}
+.mark-trigger{position:absolute;top:-3px;right:-3px;z-index:2;width:15px;height:15px;padding:0;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #2b1a0c;cursor:pointer}
+.incubator-tabs{display:flex;flex-wrap:wrap;justify-content:center}
+.incubator-tab{position:relative;display:inline-flex}
+.incubator-mark-trigger{top:0;right:0;width:13px;height:13px}
+.incubator-power{width:48px;height:48px;padding:0;border:3px solid #5a3b20;border-radius:50%;background:#666;color:#fff;font:bold 27px/1 Arial,sans-serif;cursor:pointer;box-shadow:inset 0 0 0 2px #ffffff22;transition:background-color .15s,box-shadow .15s}
+.incubator-power[aria-pressed="true"]{background:#27ae60;border-color:#176b3a;box-shadow:0 0 12px #27ae60,inset 0 0 0 2px #ffffff55}
+.incubator-power:focus-visible{outline:3px solid #e7c65a;outline-offset:3px}
+.incubator-controls{display:flex;justify-content:center;align-items:center;gap:12px}
+.incubator-fast{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border:3px solid #5a3b20;border-radius:50%;background:#c99a62;color:#2b1a0c;cursor:pointer}
+.incubator-fast:disabled{opacity:.45;cursor:not-allowed}
+.incubator-fast:focus-visible{outline:3px solid #e7c65a;outline-offset:3px}
+body.sort-game-open #win .pnl{width:min(460px,94vw)}
+.sort-game{text-align:center}
+.sort-game p{font-size:13px;line-height:1.35;margin:6px auto}
+.sort-tubes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px 5px;width:min(385px,100%);margin:12px auto}
+.sort-tube{display:flex;flex-direction:column-reverse;justify-content:flex-start;width:100%;height:112px;padding:4px 3px;border:3px solid #5a3b20;border-top:2px solid #5a3b20;border-radius:3px 3px 12px 12px;background:#e8e4d8;cursor:pointer;overflow:hidden}
+.sort-tube[aria-pressed="true"]{outline:3px solid #e7c65a;outline-offset:2px;transform:translateY(-4px)}
+.sort-tube:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.sort-tube:disabled{cursor:default}
+.sort-layer{display:block;flex:1;min-height:0;width:100%;font:bold 12px/24px Arial,sans-serif;color:#fff;text-align:center;text-shadow:-1px -1px 1px #000,1px 1px 2px #000}
+.sort-layer.empty{background:transparent}
+.sort-status{min-height:32px}
+.hint{font-size:12px;margin:8px 0 0;line-height:1.4}
+#win{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;z-index:8;pointer-events:none}
+#win[hidden]{display:none}#win .pnl{min-width:290px;max-width:94vw;max-height:90vh;overflow:auto;position:relative;padding:14px;pointer-events:auto}
+#wx{position:absolute;right:6px;top:6px;z-index:1;border:0;background:var(--panel2);color:#fff;border-radius:4px;cursor:pointer;width:26px;height:26px}
+button.b{background:var(--panel2);color:#fff;border:0;border-radius:5px;padding:8px 14px;font:inherit;cursor:pointer;margin:4px}
+button.b[aria-pressed="true"]{outline:2px solid #e7c65a;outline-offset:1px}
+button.b[data-incubator-group][aria-pressed="true"]{outline-color:var(--tab-mark,#e7c65a)}
+button.b:disabled{opacity:.5;cursor:default}
+.ord{text-align:center}.ord .n{font-size:32px;margin:6px}
+.customer-order-slot{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:30px;margin:3px 0;padding:2px 4px;border-bottom:1px solid #8a6743;text-align:left}
+.customer-order-slot .details{flex:1}
+#wb.incubator-panel{width:260px;max-width:100%;margin:0 auto}
+@media(max-width:850px){
+ body.incubator-open #win{justify-content:flex-end}
+ body.incubator-open #win .pnl.incubator-window{min-width:0;width:278px;max-width:calc(100vw - 8px);margin-right:0}
+}
+.shop-products{display:grid;gap:6px;min-width:min(360px,80vw);text-align:left}
+.shop-group{grid-column:1/-1;margin:7px 0 0;text-align:left;font-size:14px}
+.shop-line{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;background:#d9b987;padding:6px;border-radius:5px}
+.shop-line small{display:block;font-size:12px}
+.shop-qty{display:flex;align-items:center;white-space:nowrap}
+.shop-qty button.b{padding:4px 9px;margin:2px}
+textarea.box-notes{display:block;width:min(520px,82vw);min-height:220px;resize:vertical;margin:8px auto;padding:10px;border:2px solid var(--panel2);border-radius:5px;background:#f2e3c5;color:#2b1a0c;font:14px/1.45 Georgia,'Times New Roman',serif}
+.assessment-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;align-items:start}
+.assessment-bird-panel{text-align:center}
+.assessment-bird-frame{position:relative;width:210px;height:210px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;border:3px solid var(--panel2);border-radius:6px;background:#f2e3c5}
+.assessment-bird-frame img{width:190px;height:190px;object-fit:contain;image-rendering:pixelated}
+.assessment-bird-frame .sex-symbol{top:5px;right:5px;width:24px;height:24px;font-size:20px;line-height:24px}
+.assessment-name{display:block;width:100%;margin-top:4px;padding:6px;border:2px solid var(--panel2);border-radius:4px;background:#f2e3c5;color:var(--ink);font:14px Georgia,'Times New Roman',serif}
+.assessment-table{width:100%;border-collapse:collapse;background:#d9b987;color:var(--ink);font-size:12px}
+.assessment-table th,.assessment-table td{padding:5px 4px;border:1px solid var(--panel2);text-align:center}
+.assessment-table th:first-child,.assessment-table td:first-child{text-align:left}
+.assessment-table input{width:18px;height:18px;accent-color:#5b7d3b;cursor:pointer}
+.assessment-empty{margin:10px 0;padding:10px;background:#d9b987;border-radius:4px;text-align:center;font-size:13px}
+@media(max-width:650px){.assessment-layout{grid-template-columns:1fr}.assessment-bird-frame{width:180px;height:180px}.assessment-bird-frame img{width:162px;height:162px}}
+#characterSelect{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:16px;background:#000b}
+#characterSelect[hidden]{display:none}
+.character-select-panel{width:min(520px,94vw);padding:20px;border:4px solid var(--panel2);border-radius:10px;background:var(--panel);box-shadow:0 10px 35px #000b;text-align:center}
+.character-select-panel h2{margin:0 0 8px;font-size:22px}
+.character-select-options{display:flex;justify-content:center;gap:16px;margin-top:12px}
+.character-choice{width:190px;min-height:250px;padding:10px;border:3px solid var(--panel2);border-radius:8px;background:#d9b987;color:var(--ink);font:inherit;font-weight:bold;cursor:pointer}
+.character-choice:hover:not(:disabled),.character-choice:focus-visible{outline:3px solid #f4e3b2;outline-offset:2px}
+.character-choice:disabled{opacity:.55;cursor:wait}
+.character-choice canvas{display:block;width:140px;height:210px;margin:0 auto 6px;border:0;border-radius:0;background:transparent;aspect-ratio:auto;image-rendering:pixelated}
+#characterSelectStatus{min-height:20px;margin:8px 0 0;font-size:13px}
+@media(max-width:420px){.character-select-options{gap:8px}.character-choice{width:calc(50% - 4px);min-height:220px;padding:6px}.character-choice canvas{width:110px;height:170px}}
+#toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#000c;color:#fff;padding:8px 14px;border-radius:6px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:9}
+#sceneViewport{max-width:100%}
+#mobileControls,#touchActions,#touchHelp{display:none}
+@media (max-width:1024px) and (pointer:coarse){
+ :root{--slot-size:min(48px,calc((100vw - 48px)/6));--mobile-inv-height:min(230px,40dvh)}
+ #app{gap:6px;padding:6px 6px calc(60px + env(safe-area-inset-bottom,0px))}
+ #sceneViewport{width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+ #sceneViewport canvas{display:block;max-width:100%}
+ #sceneViewport.zoomed canvas{width:760px!important;max-width:none}
+ #mobileControls{display:flex;position:fixed;z-index:7;bottom:0;left:0;justify-content:center;align-items:center;gap:4px;width:100%;padding:5px 4px calc(5px + env(safe-area-inset-bottom,0px));background:#2b2118ed}
+ #mobileControls button{min-width:44px;min-height:44px;margin:0;padding:4px 8px;touch-action:none}
+ #mobileControls #mobileZoom{touch-action:manipulation}
+ #inv{width:min(100%,500px);z-index:auto}
+ #touchActions{display:block;font-size:12px;text-align:center;margin:3px 0}
+ #touchHelp{display:block}
+ #inv>.hint:not(#touchHelp){display:none}
+ #touchActions button{min-height:36px;margin:2px;padding:5px 8px}
+ #touchActions button[hidden]{display:none}
+ body.menu-open #mobileControls{display:none}
+ body.menu-open #inv{position:fixed;z-index:10;bottom:0;left:0;width:100%;max-width:none;height:var(--mobile-inv-height);overflow:auto;border-radius:8px 8px 0 0;padding:5px 8px}
+ body.menu-open #inv .hint,body.menu-open #touchHelp,body.menu-open #inv .game-clock,body.menu-open #inv .account-balance{display:none}
+ body.menu-open #inv h3{margin:0;font-size:14px}
+ body.menu-open #win{bottom:var(--mobile-inv-height);padding:4px;align-items:flex-start}
+ body.menu-open #win .pnl,body.incubator-open #win .pnl.incubator-window{width:100%;max-width:100%;min-width:0;max-height:100%;margin:0;padding:10px;overflow:auto}
+ body.menu-open.no-inventory-menu #inv{display:none}
+ body.menu-open.no-inventory-menu #win{bottom:0}
+ body.menu-open #wx{width:40px;height:40px}
+ .mark-option{width:44px;height:44px}
+ .mark-menu{grid-template-columns:repeat(3,44px)}
+ .incubator-mark-trigger{width:24px;height:24px;top:-4px;right:-4px}
+ .shop-qty button.b{min-width:40px;min-height:40px}
+ textarea.box-notes,.assessment-name{font-size:16px}
+ .hint{font-size:13px}
+}
+@media (max-width:500px) and (pointer:coarse){
+ .sort-tubes{grid-template-columns:repeat(4,minmax(0,1fr));max-width:290px}
+ .sort-tube{height:85px}
+ .sort-layer{font-size:11px;line-height:18px}
+}
+</style></head><body>
+<div id="app">
+ <div id="sceneViewport"><canvas id="cv" width="800" height="450"></canvas></div>
+ <div id="mobileControls" aria-label="Touch-Steuerung"><button class="b" type="button" data-move="left" aria-label="Nach links">◀</button><button class="b" type="button" data-move="up" aria-label="Nach oben">▲</button><button class="b" type="button" data-move="down" aria-label="Nach unten">▼</button><button class="b" type="button" data-move="right" aria-label="Nach rechts">▶</button><button class="b" id="mobileZoom" type="button" aria-pressed="false">Ansicht +</button></div>
+ <aside id="inv" class="pnl"><h3>Inventar (30)</h3><div id="playerBalance" class="account-balance">Spielerkonto: 100,00 €</div><div id="gameClock" class="game-clock" title="Ein Spieltag entspricht 10 Sekunden aktiver Spielzeit.">Spieltag 1 · Jahr 1</div><div id="touchActions"><span id="touchStatus" role="status">Gegenstand und danach Zielplatz antippen.</span><div><button class="b" id="touchPreview" type="button" hidden>Ansehen</button><button class="b" id="touchMark" type="button" hidden>Farbe</button><button class="b" id="touchOpen" type="button" hidden>Öffnen</button><button class="b" id="touchCancel" type="button" hidden>Abbrechen</button></div></div><div id="pgrid" class="grid" style="grid-template-columns:repeat(5,48px)"></div>
+ <p id="touchHelp" class="hint"><b>Handy:</b> Pfeile halten zum Laufen. Mit „Ansicht +“ vergrößern und seitlich wischen. Gegenstand und Zielplatz antippen; für Tiere und Eier gibt es danach „Farbe“, für Eierkartons „Öffnen“. Äpfel antippen zum Einsammeln. In Inventar und Fenster getrennt nach unten wischen.</p>
+ <p class="hint"><b>Bewegen:</b> WASD / Pfeile oder Spieler mit der Maus anklicken und ziehen<br><b>Scheune:</b> durch das Tor laufen oder es anklicken; links in der Scheune hinauslaufen oder den Ausgang anklicken<br><b>Keller:</b> Luke unter den Versandkartons anklicken; über die Treppe zurück zur Scheune<br><b>Klick:</b> Computer, Hofladen, Mülleimer (10 Sekunden zum Zurücknehmen), Kartons, Spendenkisten, Maschinen, Brutautomat, Schwarzes Brett, Vorratsregal, Boxen und Infotafeln<br><b>Vorschau:</b> Mit der Maus auf ein Item zeigen, um es vergrößert zu sehen<br><b>Markierung:</b> Tiere und Eier in Inventaren anklicken; beim Eierkarton den Farbpunkt anklicken<br><b>Ziehen:</b> Items zwischen Slots<br><b>Leertaste:</b> Zeiger über einem Item, Leertaste schiebt es ins andere Inventar (Umschalt: alle gleichen)<br><b>V:</b> alle gleichen Items wie im Slot unter der Maus ins andere Inventar<br><b>Äpfel:</b> am Baum anklicken oder ziehen, oder Zeiger darüber und Leertaste</p></aside>
+</div>
+<div id="win" hidden><div class="pnl"><button id="wx">✕</button><h3 id="wt"></h3><div id="wb"></div></div></div>
+<div id="itemPreview" class="item-preview" hidden aria-hidden="true"><img id="itemPreviewImage" alt=""><span id="itemPreviewGenes" class="item-preview-genes" hidden></span><span id="itemPreviewSymbol" class="item-preview-symbol" hidden></span><span id="itemPreviewName" class="item-preview-name" hidden></span></div>
+<div id="toast"></div>
+<div id="characterSelect" role="dialog" aria-modal="true" aria-labelledby="characterSelectTitle">
+ <section class="character-select-panel">
+  <h2 id="characterSelectTitle">Wen möchtest du spielen?</h2>
+  <div class="character-select-options">
+   <button class="character-choice" type="button" data-player-character="farmer" disabled><canvas width="140" height="210" aria-hidden="true"></canvas><span>Farmer</span></button>
+   <button class="character-choice" type="button" data-player-character="farmerin" disabled><canvas width="140" height="210" aria-hidden="true"></canvas><span>Farmerin</span></button>
+  </div>
+  <p id="characterSelectStatus" role="status">Grafiken werden geladen …</p>
+ </section>
+</div>
+<script>
+/* ===== Wachtelhof Prototyp v0.1 =====
+   Struktur: Daten (Inventare) -> Grafik (Sprites) -> UI (Fenster, Drag&Drop) -> Welt (Szenen, Spieler, LKW) */
+const W=800,OUTDOOR_H=450,BARN_H=800,CELLAR_SCALE=.6,CELLAR_W=W*CELLAR_SCALE,CELLAR_H=OUTDOOR_H*CELLAR_SCALE,PLAYER_HEIGHT=62;
+let H=OUTDOOR_H;
+const cv=document.getElementById('cv'),c=cv.getContext('2d');
+
+/* ---------- Daten ---------- */
+let uid=0;
+const GAME_DAY_SECONDS=10,GAME_DAY_HOURS=24,EGG_LAY_HOURS=18,GAME_YEAR_DAYS=365,INCUBATION_DAYS=17,CHICK_GROWTH_DAYS=28,QUAIL_LIFESPAN_DAYS=2*GAME_YEAR_DAYS,DELIVERY_DAYS=2,DONATION_PICKUP_DAYS=1;
+const EGG_LAY_INTERVAL_SECONDS=GAME_DAY_SECONDS*EGG_LAY_HOURS/GAME_DAY_HOURS;
+let gameDays=0,lastDisplayedGameDay=-1;
+const quailAgeDaysOf=item=>Math.max(0,gameDays-(Number.isFinite(item&&item.hatchDay)?item.hatchDay:gameDays));
+const formatDurationSeconds=value=>{
+ const seconds=Math.max(0,Math.ceil(value)),minutes=Math.floor(seconds/60),remainder=seconds%60;
+ return minutes?`${minutes} Min. ${remainder} Sek.`:`${remainder} Sek.`;
+};
+const formatGameDuration=days=>formatDurationSeconds(days*GAME_DAY_SECONDS);
+const formatQuailAge=item=>{
+ const age=Math.floor(quailAgeDaysOf(item)),years=Math.floor(age/GAME_YEAR_DAYS),days=age%GAME_YEAR_DAYS;
+ return years?`${years} J. ${days} T.`:`${days} Tage`;
+};
+const newQuail=(genotype='ss',goldGenotype='gg',celadonGenotype='cc',tenebrosusGenotype='tt',rotkopfGenotype='RR',scheckungGenotype='pp')=>({type:'quail',genotype,goldGenotype,celadonGenotype,tenebrosusGenotype,rotkopfGenotype,scheckungGenotype,hatchDay:gameDays,id:++uid});
+const newRooster=(genotype='ss',goldGenotype='gg',celadonGenotype='cc',tenebrosusGenotype='tt',rotkopfGenotype='RR',scheckungGenotype='pp')=>({type:'rooster',genotype,goldGenotype,celadonGenotype,tenebrosusGenotype,rotkopfGenotype,scheckungGenotype,hatchDay:gameDays,id:++uid});
+const newChick=(sex,genotype='ss',goldGenotype='gg',celadonGenotype='cc',tenebrosusGenotype='tt',rotkopfGenotype='RR',scheckungGenotype='pp',brownGenotype=sex==='rooster'?'BB':'BW')=>({type:'chick',sex,genotype,goldGenotype,celadonGenotype,tenebrosusGenotype,rotkopfGenotype,scheckungGenotype,brownGenotype,hatchDay:gameDays,id:++uid});
+const makeDeadQuail=bird=>({type:'deadQuail',sex:bird.type==='rooster'?'rooster':'quail',genotype:genotypeOf(bird),goldGenotype:goldGenotypeOf(bird),celadonGenotype:celadonGenotypeOf(bird),tenebrosusGenotype:tenebrosusGenotypeOf(bird),rotkopfGenotype:rotkopfGenotypeOf(bird),scheckungGenotype:scheckungGenotypeOf(bird),brownGenotype:brownGenotypeOf(bird),hatchDay:bird.hatchDay,markColor:bird.markColor,assessmentName:bird.assessmentName,assessmentGenes:bird.assessmentGenes?{...bird.assessmentGenes}:undefined,id:bird.id});
+const isAdultQuail=item=>item&&(item.type==='quail'||item.type==='rooster');
+const deadQuailCount=items=>items.filter(item=>item&&item.type==='deadQuail').length;
+const mkSlots=n=>new Array(n).fill(null);
+const randomSilverGenotype=()=>Math.random()<.5?'SS':'Ss';
+const randomGoldGenotype=()=>Math.random()<.5?'GG':'Gg';
+const randomTenebrosusGenotype=()=>Math.random()<.7?'TT':'Tt';
+const randomScheckungGenotype=()=>Math.random()<.5?'PP':'Pp';
+const randomRotkopfGenotype=carrierChance=>Math.random()<carrierChance?'Rr':'RR';
+const randomOrderedCeladonGenotype=()=>Math.random()<.5?'Cc':'cc';
+const genotypeOf=item=>item&&item.genotype?item.genotype:'ss';
+const goldGenotypeOf=item=>item&&item.goldGenotype?item.goldGenotype:'gg';
+const tenebrosusGenotypeOf=item=>item&&item.tenebrosusGenotype?item.tenebrosusGenotype:'tt';
+const rotkopfGenotypeOf=item=>item&&item.rotkopfGenotype?item.rotkopfGenotype:'RR';
+const scheckungGenotypeOf=item=>item&&item.scheckungGenotype?item.scheckungGenotype:'pp';
+const brownGenotypeOf=item=>item&&item.brownGenotype?item.brownGenotype:(item&&(item.type==='rooster'||item.sex==='rooster')?'BB':'BW');
+const celadonGenotypeOf=item=>item&&item.celadonGenotype?item.celadonGenotype:'cc';
+const embryoCeladonGenotypeOf=item=>item&&item.embryoCeladonGenotype?item.embryoCeladonGenotype:celadonGenotypeOf(item);
+const isSilverGenotype=genotype=>typeof genotype==='string'&&genotype.includes('S');
+const isGoldGenotype=genotype=>typeof genotype==='string'&&genotype.includes('G');
+const isTenebrosusGenotype=genotype=>typeof genotype==='string'&&genotype.includes('T');
+const isRotkopfGenotype=genotype=>genotype==='rr';
+const isScheckungGenotype=genotype=>typeof genotype==='string'&&genotype.includes('P');
+const baseQuailColorKey=item=>{
+ const silver=isSilverGenotype(genotypeOf(item)),gold=isGoldGenotype(goldGenotypeOf(item));
+ const tenebrosus=isTenebrosusGenotype(tenebrosusGenotypeOf(item)),rotkopf=isRotkopfGenotype(rotkopfGenotypeOf(item));
+ if(tenebrosus)return silver?'graufee':'tenebrosus';
+ if(silver&&gold)return'perlfee';
+ if(gold)return'goldsprenkel';
+ if(silver)return rotkopf?'rotkopfFee':'falbfee';
+ return rotkopf?'rotkopf':'wildfarbig';
+};
+const quailColorKey=item=>isScheckungGenotype(scheckungGenotypeOf(item))?'scheckung':baseQuailColorKey(item);
+const inheritLocus=(parentA,parentB,getGenotype,heterozygous)=>{
+ const allele=item=>getGenotype(item)[Math.random()<.5?0:1];
+ const a=allele(parentA),b=allele(parentB);
+ return a===b?a+a:heterozygous;
+};
+const inheritGenotype=(parentA,parentB,gold=false)=>inheritLocus(parentA,parentB,gold?goldGenotypeOf:genotypeOf,gold?'Gg':'Ss');
+const inheritTenebrosusGenotype=(parentA,parentB)=>inheritLocus(parentA,parentB,tenebrosusGenotypeOf,'Tt');
+const inheritRotkopfGenotype=(parentA,parentB)=>inheritLocus(parentA,parentB,rotkopfGenotypeOf,'Rr');
+const inheritScheckungGenotype=(parentA,parentB)=>inheritLocus(parentA,parentB,scheckungGenotypeOf,'Pp');
+const inheritCeladonGenotype=(parentA,parentB)=>inheritLocus(parentA,parentB,celadonGenotypeOf,'Cc');
+const brownGenotypeForEgg=(egg,sex)=>{
+ if(egg.orderedBrown)return sex==='rooster'?'bb':'bW';
+ const paternal=egg.brownPaternalAllele||'B';
+ if(sex!=='rooster')return paternal+'W';
+ const maternal=egg.brownMaternalAllele||'B';
+ return paternal===maternal?paternal+maternal:'Bb';
+};
+const player={x:560,y:400,direction:'down',moving:false,character:'',slots:mkSlots(30),money:100};
+const playerSprites={
+ farmer:{image:new Image(),src:'Grafiken/Spieler.png',crop:[150,25,310,460]},
+ farmerin:{image:new Image(),src:'Grafiken/Spielerin.png',crop:[150,25,310,460]}
+};
+const playerDirectionCrops={right:[575,25,310,460],up:[150,515,310,460],left:[575,515,310,460]};
+const shopImage=new Image();
+shopImage.onerror=()=>{console.error('Hofladen-Grafik konnte nicht geladen werden: Grafiken/Hofladen.png');toast('Hofladen-Grafik konnte nicht geladen werden.')};
+shopImage.src='Grafiken/Hofladen.png';
+const barnImage=new Image();
+barnImage.onerror=()=>{console.error('Scheunen-Grafik konnte nicht geladen werden: Grafiken/Scheune.png');toast('Scheunen-Grafik konnte nicht geladen werden.')};
+barnImage.src='Grafiken/Scheune.png';
+const woodenCrateImage=new Image();
+woodenCrateImage.onerror=()=>{console.error('Kisten-Grafik konnte nicht geladen werden: Grafiken/holzkiste.png');toast('Kisten-Grafik konnte nicht geladen werden.')};
+woodenCrateImage.src='Grafiken/holzkiste.png';
+const dogMachineImage=new Image();
+dogMachineImage.onerror=()=>{console.error('Dosenmaschinen-Grafik konnte nicht geladen werden: Grafiken/Dosenmaschine.png');toast('Dosenmaschinen-Grafik konnte nicht geladen werden.')};
+dogMachineImage.src='Grafiken/Dosenmaschine.png';
+const shopCustomerSprites={people:new Image(),dog:new Image(),crops:[[30,190,215,559],[245,135,270,614],[520,194,210,556],[745,187,230,563],[990,148,220,604]],dogCrop:[0,33,595,629]};
+[['people','Grafiken/Kunden für Hofladen.png'],['dog','Grafiken/Kunde mit Hund.png']].forEach(([key,src])=>{
+ const image=shopCustomerSprites[key];
+ image.onerror=()=>{console.error('Kundengrafik konnte nicht geladen werden: '+src);toast('Kundengrafik konnte nicht geladen werden: '+src)};
+ image.src=src;
+});
+const daycareSprites={
+ image:new Image(),
+ src:'Grafiken/Erzieherin und 5 Kinder.png',
+ teacher:[20,145,280,795],
+ children:[[300,438,225,495],[530,440,270,495],[800,440,200,495],[1040,440,250,495],[1290,440,220,495]]
+};
+const makeBox=(name,nursery=false)=>({name,nursery,slots:mkSlots(20),chicks:mkSlots(20),grown:mkSlots(20),eggs:mkSlots(10),eggProgress:0,feed:mkSlots(2),note:''});
+const boxes=[
+ ...Array.from({length:4},(_,i)=>makeBox('Box '+(i+1))),
+ ...Array.from({length:2},(_,i)=>makeBox('Box '+(i+5),true)),
+ ...Array.from({length:3},(_,i)=>makeBox('Box '+(i+8))),
+ ...Array.from({length:2},(_,i)=>makeBox('Box '+(i+11),true))
+];
+const assessmentTable={slots:mkSlots(1)};
+let customerOrderId=0;
+const CUSTOMER_ORDER_LIFETIME_DAYS=7,CUSTOMER_ORDER_CAPACITY=5,CUSTOMER_ORDER_COLORS=['wildfarbig','goldsprenkel','tenebrosus','falbfee','perlfee','graufee'];
+const randomInteger=(min,max)=>Math.floor(Math.random()*(max-min+1))+min;
+const randomDistinctCustomerColors=count=>{
+ const colors=CUSTOMER_ORDER_COLORS.slice();
+ for(let i=colors.length-1;i>0;i--){const j=randomInteger(0,i);[colors[i],colors[j]]=[colors[j],colors[i]]}
+ return colors.slice(0,count);
+};
+const makeCustomerOrder=(type,createdAt=gameDays)=>{
+ const id=++customerOrderId,count=type==='quail'?[2,5][randomInteger(0,1)]:type==='egg'?[20,40][randomInteger(0,1)]:type==='chick'?randomInteger(5,10):
+  type==='rooster'?1:type==='apple'?[10,20,30][randomInteger(0,2)]:type==='dogfood'?[5,10,15][randomInteger(0,2)]:0;
+ const order={id,type,count,createdAt,expiresAt:createdAt+CUSTOMER_ORDER_LIFETIME_DAYS};
+ if(type==='quail'&&count>=5&&Math.random()<.3)order.roosterCount=1;
+ if(type==='quail'&&Math.random()<.2){
+  if(count===5&&Math.random()<.5)order.requiredColors=randomDistinctCustomerColors(count);
+  else order.requiredColor=CUSTOMER_ORDER_COLORS[randomInteger(0,CUSTOMER_ORDER_COLORS.length-1)];
+ }
+ return order;
+};
+let customerOrders=Array(CUSTOMER_ORDER_CAPACITY).fill(null);
+customerOrders[0]=makeCustomerOrder('quail',0);
+const addCustomerOrder=order=>{
+ const slot=customerOrders.indexOf(null);
+ if(slot<0)return false;
+ customerOrders[slot]=order;
+ return true;
+};
+const customerOrderSchedules=[
+ {type:'quail',intervalDays:7/5,nextDay:7/5},
+ {type:'egg',intervalDays:7,nextDay:3.5},
+ {type:'dogfood',intervalDays:7,nextDay:5},
+ {type:'chick',intervalDays:14,nextDay:7},
+ {type:'apple',intervalDays:14,nextDay:10}
+];
+function updateCustomerOrders(){
+ let changed=false;
+ customerOrders.forEach((order,index)=>{
+  if(order&&order.expiresAt<=gameDays){customerOrders[index]=null;changed=true}
+ });
+ customerOrderSchedules.forEach(schedule=>{
+  while(gameDays>=schedule.nextDay){
+   const createdAt=schedule.nextDay;
+   schedule.nextDay+=schedule.intervalDays;
+   if(createdAt+CUSTOMER_ORDER_LIFETIME_DAYS<=gameDays)continue;
+   if(addCustomerOrder(makeCustomerOrder(schedule.type,createdAt))){
+    changed=true;
+    if(Math.random()<.01&&addCustomerOrder(makeCustomerOrder('rooster',createdAt)))changed=true;
+   }
+  }
+ });
+ if(changed&&current&&current.title==='Schwarzes Brett'&&!drag)refresh();
+}
+const packingBoxes=mkSlots(3),shipments=[];
+const machine={inp:mkSlots(8),out:mkSlots(8),busy:false,prog:0,product:null,recipe:'feed'};
+const FEED_RECIPES={
+ feed:{name:'Wachtelfutter',ingredients:['apple'],description:'1 Apfel'},
+ premiumFeed:{name:'Premium-Wachtelfutter',ingredients:['worm','apple'],description:'1 Wurm + 1 Apfel'},
+ chickFeed:{name:'Kükenfutter',ingredients:['worm','egg'],description:'1 Wurm + 1 Ei'}
+};
+const wormMachine={inp:mkSlots(8),out:mkSlots(8),busy:false,prog:0};
+const dogMachine={inp:mkSlots(8),out:mkSlots(8),busy:false,prog:0};
+const incubator={groups:[20,20,20,20].map(capacity=>({inp:mkSlots(capacity),out:mkSlots(capacity),sexBalance:0,enabled:false,busy:false,prog:0,batchEggs:[],markColor:''}))};
+const incubatorEggs=group=>group.inp.filter(item=>item&&item.type==='egg');
+const incubatorGroupForInput=slots=>incubator.groups.find(group=>group.inp===slots);
+const isSpoiledEgg=item=>item&&item.type==='egg'&&item.spoiled===true;
+const handleIncubatorEggRemoval=(group,egg)=>{
+ if(group.enabled){egg.spoiled=true;toast('Das Ei ist verdorben und kann nur noch im Mülleimer entsorgt werden.')}
+ if(!incubatorEggs(group).length||group.busy&&!group.batchEggs.some(batchEgg=>group.inp.includes(batchEgg))){
+  group.enabled=false;group.busy=false;group.prog=0;group.batchEggs=[];
+ }
+};
+const canStartIncubatorBatch=group=>{
+ const eggs=incubatorEggs(group),chicksNeeded=eggs.filter(egg=>egg.fertilized!==false).length;
+ return eggs.length>0&&group.out.filter(item=>!item).length>=chicksNeeded;
+};
+const incubatorTimerText=group=>{
+ if(group.busy)return group.prog>=1?'Brut abgeschlossen · wartet auf freie Kükenplätze':`${group.enabled?'Brut läuft':'Brut pausiert'} · noch ${formatDurationSeconds(INCUBATION_DAYS*GAME_DAY_SECONDS*(1-group.prog))}`;
+ if(!group.enabled)return'Ausgeschaltet · Eier werden gesammelt';
+ if(!incubatorEggs(group).length)return'Eingeschaltet · wartet auf Eier';
+ return canStartIncubatorBatch(group)?'Eingeschaltet · bereit zum Brüten':'Eingeschaltet · wartet auf freie Kükenplätze';
+};
+const storageShelf=mkSlots(20);
+const trashBin={inp:mkSlots(10)};
+const donationBins={
+ eggs:{name:'Eier für Kita',slots:mkSlots(20),visitor:{state:'idle',x:-100,timer:0,queued:false}},
+ wildlife:{name:'Wildvogelhilfe',slots:mkSlots(20),visitor:{state:'idle',x:-100,timer:0,queued:false}}
+};
+const shop={slots:mkSlots(30),eggStation:mkSlots(12)},EGG_CARTON_PRICE=3,DOGFOOD_PRICE=5,APPLE_PRICE=2,customer={x:-30,y:355,state:'idle',timer:2,hasDog:false,appearance:0};
+const ACCEPT=new Map([[machine.inp,['apple','worm','egg']],[machine.out,[]],[wormMachine.inp,['apple','dogfood']],[wormMachine.out,[]],[dogMachine.inp,['quail','rooster']],[dogMachine.out,[]],[storageShelf,['egg','eggCarton','feed','premiumFeed','chickFeed']],[trashBin.inp,['egg','eggCarton','apple','feed','premiumFeed','chickFeed','worm','dogfood','deadQuail']],[donationBins.eggs.slots,['egg']],[donationBins.wildlife.slots,['quail','rooster','chick']],[shop.slots,['eggCarton','dogfood','apple']],[shop.eggStation,['egg']]]); // erlaubte Item-Typen je Slot-Liste
+ACCEPT.set(assessmentTable.slots,['quail','rooster']);
+incubator.groups.forEach(group=>{ACCEPT.set(group.inp,['egg']);ACCEPT.set(group.out,['chick'])});
+boxes.forEach(b=>{ACCEPT.set(b.slots,b.nursery?[]:['quail','rooster']);ACCEPT.set(b.chicks,b.nursery?['chick']:[]);ACCEPT.set(b.grown,[]);ACCEPT.set(b.eggs,b.nursery?[]:['egg']);ACCEPT.set(b.feed,b.nursery?['feed','premiumFeed','chickFeed']:['feed','premiumFeed'])});
+const eggCartonByContents=new WeakMap();
+const makeEggCarton=(eggs=mkSlots(12))=>{const carton={type:'eggCarton',eggs,id:++uid};ACCEPT.set(eggs,['egg']);eggCartonByContents.set(eggs,carton);return carton};
+const applyEggCartonMark=(slots,item)=>{
+ const carton=eggCartonByContents.get(slots);
+ if(carton&&carton.markColor&&item&&item.type==='egg')item.markColor=carton.markColor;
+};
+const customerOrderItemCount=order=>order.count+(order.type==='quail'?(order.roosterCount||0):0);
+const customerOrderAcceptsItem=(order,item,pack,ignoredItems=[])=>{
+ const existing=pack?pack.slots.filter(candidate=>candidate&&candidate!==item&&!ignoredItems.includes(candidate)):[];
+ if(order.type==='quail'){
+  if(item.type==='rooster')return existing.filter(candidate=>candidate.type==='rooster').length<(order.roosterCount||0);
+  if(item.type!=='quail')return false;
+  const hens=existing.filter(candidate=>candidate.type==='quail');
+  if(hens.length>=order.count)return false;
+  if(order.requiredColor&&quailColorKey(item)!==order.requiredColor)return false;
+  if(order.requiredColors){
+   const color=quailColorKey(item);
+   return order.requiredColors.includes(color)&&hens.filter(hen=>quailColorKey(hen)===color).length<1;
+  }
+  return true;
+ }
+ if(item.type!==order.type)return false;
+ if(order.type==='egg'&&(item.fertilized!==true||isSpoiledEgg(item)))return false;
+ return existing.filter(candidate=>candidate.type===item.type).length<order.count;
+};
+const canPut=(arr,it,ignoredOrderItems=[])=>{
+ if(!it)return true;
+ if(isSpoiledEgg(it)&&arr!==trashBin.inp&&arr!==player.slots)return false;
+ const incubatorGroup=incubatorGroupForInput(arr);
+ if(incubatorGroup&&(incubatorGroup.enabled||incubatorGroup.busy))return false;
+ if(arr===shop.slots&&it.type==='eggCarton'&&(!it.eggs.every(Boolean)||it.eggs.some(isSpoiledEgg)))return false;
+ if(arr===machine.inp&&it.type!=='egg'&&!FEED_RECIPES[machine.recipe].ingredients.includes(it.type))return false;
+ if(ACCEPT.has(arr)&&!ACCEPT.get(arr).includes(it.type))return false;
+ const orderPack=packingBoxes.find(pack=>pack&&pack.slots===arr);
+ if(orderPack&&!customerOrderAcceptsItem(orderPack.order,it,orderPack,ignoredOrderItems))return false;
+ const b=boxes.find(x=>arr===x.slots||arr===x.chicks);
+ if(!b)return true;
+ const hasChicks=b.chicks.some(Boolean);
+ return arr===b.chicks?!b.slots.some(Boolean):!hasChicks;
+};
+const donationBinForSlots=slots=>Object.values(donationBins).find(bin=>bin.slots===slots);
+function ensureDonationCapacity(slots){
+ const bin=donationBinForSlots(slots);
+ if(bin&&slots.every(Boolean))slots.push(...mkSlots(20));
+}
+function queueDonationPickup(slots){
+ const bin=donationBinForSlots(slots);
+ if(!bin)return;
+ const visitor=bin.visitor;
+ if(visitor.state==='idle'){visitor.state='waiting';visitor.timer=donationPickupDelaySeconds(bin)}
+ else if(visitor.state==='waiting')visitor.timer=donationPickupDelaySeconds(bin);
+ else if(visitor.state==='leaving')visitor.queued=true;
+}
+let cartons=[];          // {slots}, 50 Lagerplätze je Lieferseite
+const DELIVERY_PAGE_SIZE=50;
+let orders=[];           // wartende Warenkorb-Bestellungen
+const truck={state:'idle',x:-260,timer:0,load:0,pack:null,driverX:0,targetX:0,carrying:false,pickupCount:0};
+let scene='out',t=0;
+const switchScene=next=>{
+ scene=next;H=next==='in'?BARN_H:next==='cellar'?CELLAR_H:OUTDOOR_H;
+ const width=next==='cellar'?CELLAR_W:W;
+ if(cv.width!==width)cv.width=width;
+ if(cv.height!==H)cv.height=H;
+ cv.style.width=next==='cellar'?`min(100%, ${CELLAR_W}px)`:'';
+ cv.style.aspectRatio=`${width}/${H}`;
+};
+
+/* ---------- Wachtel-Sprite (Japanische Legewachtel, Henne, wildfarben) ---------- */
+const quailSpritePath='Wachtel wildfarbig.png';
+const roosterSpritePath='Wachtel wildfarbig Hahn.png';
+const silverQuailSpritePath='Wachtel Henne Silber-Wildfarbig.png';
+const silverRoosterSpritePath='Wachtel Hahn Silber.Wildfarbig.png';
+const goldQuailSpritePath='Goldsprenkel Henne.png';
+const goldRoosterSpritePath='Goldsprenkel Hahn.png';
+const pearlQuailSpritePath='Perlfee henne.png';
+const pearlRoosterSpritePath='Perlfee Hahn.png';
+const tenebrosusSpritePath='Tenebrosus.png';
+const heterozygousTenebrosusSpritePath='Tenebrosus spalterbig.png';
+const graufeeSpritePath='Graufee.png';
+const redheadQuailSpritePath='Rotkopf henne.png';
+const redheadRoosterSpritePath='Rotkopf Hahn.png';
+const redheadFeeQuailSpritePath='Rotkopf-Fee Henne.png';
+const redheadFeeRoosterSpritePath='Rotkopf-Fee Hahn.png';
+const scheckungHeterozygousLayerPath='Scheckung spalterbig.png';
+const scheckungHomozygousLayerPath='Scheckung reinerbig.png';
+const quailImage=new Image(),roosterImage=new Image(),silverQuailImage=new Image(),silverRoosterImage=new Image(),goldQuailImage=new Image(),goldRoosterImage=new Image(),pearlQuailImage=new Image(),pearlRoosterImage=new Image(),tenebrosusImage=new Image(),heterozygousTenebrosusImage=new Image(),graufeeImage=new Image(),redheadQuailImage=new Image(),redheadRoosterImage=new Image(),redheadFeeQuailImage=new Image(),redheadFeeRoosterImage=new Image();
+const scheckungHeterozygousLayerImage=new Image(),scheckungHomozygousLayerImage=new Image();
+quailImage.src=quailSpritePath;
+roosterImage.src=roosterSpritePath;
+silverQuailImage.src=silverQuailSpritePath;
+silverRoosterImage.src=silverRoosterSpritePath;
+goldQuailImage.src=goldQuailSpritePath;
+goldRoosterImage.src=goldRoosterSpritePath;
+pearlQuailImage.src=pearlQuailSpritePath;
+pearlRoosterImage.src=pearlRoosterSpritePath;
+tenebrosusImage.src=tenebrosusSpritePath;
+heterozygousTenebrosusImage.src=heterozygousTenebrosusSpritePath;
+graufeeImage.src=graufeeSpritePath;
+redheadQuailImage.src=redheadQuailSpritePath;
+redheadRoosterImage.src=redheadRoosterSpritePath;
+redheadFeeQuailImage.src=redheadFeeQuailSpritePath;
+redheadFeeRoosterImage.src=redheadFeeRoosterSpritePath;
+scheckungHeterozygousLayerImage.src=scheckungHeterozygousLayerPath;
+scheckungHomozygousLayerImage.src=scheckungHomozygousLayerPath;
+const birdSpriteImages=new Map([
+ [quailSpritePath,quailImage],[roosterSpritePath,roosterImage],
+ [silverQuailSpritePath,silverQuailImage],[silverRoosterSpritePath,silverRoosterImage],
+ [goldQuailSpritePath,goldQuailImage],[goldRoosterSpritePath,goldRoosterImage],
+ [pearlQuailSpritePath,pearlQuailImage],[pearlRoosterSpritePath,pearlRoosterImage],
+ [tenebrosusSpritePath,tenebrosusImage],[heterozygousTenebrosusSpritePath,heterozygousTenebrosusImage],
+ [graufeeSpritePath,graufeeImage],[redheadQuailSpritePath,redheadQuailImage],
+ [redheadRoosterSpritePath,redheadRoosterImage],[redheadFeeQuailSpritePath,redheadFeeQuailImage],
+ [redheadFeeRoosterSpritePath,redheadFeeRoosterImage]
+]);
+const brownSpritePaths=new Map([
+ [quailSpritePath,'Braun-Wildfarbig Henne.png'],[roosterSpritePath,'Braun-Wildfarbig Hahn.png'],
+ [silverQuailSpritePath,'Braun-Falbfee Henne.png'],[silverRoosterSpritePath,'Braun-Falbfee Hahn.png'],
+ [goldQuailSpritePath,'Braun-Goldsprenkel Henne.png'],[goldRoosterSpritePath,'Braun-Goldsprenkel Hahn.png'],
+ [pearlQuailSpritePath,'Braun-Perlfee Henne.png'],[pearlRoosterSpritePath,'Braun-Perlfee Hahn.png'],
+ [tenebrosusSpritePath,'Braun-Tenebrosus reinerbig.png'],[heterozygousTenebrosusSpritePath,'Braun-Tenebrosus spalterbig.png'],
+ [graufeeSpritePath,'Braun-Graufee.png'],[redheadQuailSpritePath,'Braun-Rotkopf Henne.png'],
+ [redheadRoosterSpritePath,'Braun-Rotkopf Hahn.png'],[redheadFeeQuailSpritePath,'Braun-Rotkopf-Fee Henne.png'],
+ [redheadFeeRoosterSpritePath,'Braun-Rotkopf-Fee Hahn.png']
+].map(([base,name])=>[base,`Grafiken/Braun/${name}`]));
+brownSpritePaths.forEach(path=>{
+ const image=new Image();
+ image.onerror=()=>{console.error('Braun-Grafik konnte nicht geladen werden: '+path);toast('Eine Braun-Grafik konnte nicht geladen werden.')};
+ image.src=path;birdSpriteImages.set(path,image);
+});
+const scheckungSpriteCache=new Map();
+const birdSpritePathFor=(rooster,genotype,goldGenotype,tenebrosusGenotype,rotkopfGenotype)=>{
+ const silver=isSilverGenotype(genotype),gold=isGoldGenotype(goldGenotype);
+ const tenebrosus=isTenebrosusGenotype(tenebrosusGenotype),rotkopf=isRotkopfGenotype(rotkopfGenotype);
+ if(tenebrosus)return silver?graufeeSpritePath:(tenebrosusGenotype==='Tt'?heterozygousTenebrosusSpritePath:tenebrosusSpritePath);
+ if(silver&&gold)return rooster?pearlRoosterSpritePath:pearlQuailSpritePath;
+ if(gold)return rooster?goldRoosterSpritePath:goldQuailSpritePath;
+ if(silver)return rotkopf?(rooster?redheadFeeRoosterSpritePath:redheadFeeQuailSpritePath):(rooster?silverRoosterSpritePath:silverQuailSpritePath);
+ if(rotkopf)return rooster?redheadRoosterSpritePath:redheadQuailSpritePath;
+ return rooster?roosterSpritePath:quailSpritePath;
+};
+const birdSpriteFor=(rooster,genotype,goldGenotype,tenebrosusGenotype,rotkopfGenotype,scheckungGenotype='pp',brownGenotype=rooster?'BB':'BW')=>{
+ const basePath=birdSpritePathFor(rooster,genotype,goldGenotype,tenebrosusGenotype,rotkopfGenotype);
+ const brown=rooster?brownGenotype==='bb':brownGenotype==='bW';
+ const baseImage=birdSpriteImages.get(brown?brownSpritePaths.get(basePath):basePath);
+ if(!baseImage||!isScheckungGenotype(scheckungGenotype))return baseImage;
+ const layerImage=scheckungGenotype==='PP'?scheckungHomozygousLayerImage:scheckungHeterozygousLayerImage;
+ if(!baseImage.complete||!baseImage.naturalWidth||!layerImage.complete||!layerImage.naturalWidth)return baseImage;
+ const cacheKey=`${baseImage.src}|${scheckungGenotype}`;
+ if(!scheckungSpriteCache.has(cacheKey)){
+  const composite=document.createElement('canvas');
+  composite.width=baseImage.naturalWidth;composite.height=baseImage.naturalHeight;
+  const context=composite.getContext('2d');
+  context.drawImage(baseImage,0,0,composite.width,composite.height);
+  context.drawImage(layerImage,0,0,composite.width,composite.height);
+  scheckungSpriteCache.set(cacheKey,composite);
+ }
+ return scheckungSpriteCache.get(cacheKey);
+};
+/* Stil nach Referenzbild: eiförmiger Körper, Schuppenmuster, cremefarbene Brust mit schwarzen Punkten,
+   zwei Rückenstreifen, breite Augenbraue, drei Zehen. ph = Laufphase (0..1), blickt nach rechts. */
+function drawQuail(g,x,y,s,f,ph=0,rooster=false,genotype='ss',goldGenotype='gg',tenebrosusGenotype='tt',rotkopfGenotype='RR',scheckungGenotype='pp',brownGenotype=rooster?'BB':'BW'){
+ const image=birdSpriteFor(rooster,genotype,goldGenotype,tenebrosusGenotype,rotkopfGenotype,scheckungGenotype,brownGenotype);
+ if(image&&(image instanceof HTMLCanvasElement||image.complete&&image.naturalWidth>0)){
+  g.save();g.translate(x,y);g.scale(-s*f,s);
+  g.drawImage(image,-24,-48,48,48);
+  g.restore();
+  return;
+ }
+ g.save();g.translate(x,y);g.scale(s*f,s);
+ const sw=Math.sin(ph*6.283)*3.5,bob=Math.abs(Math.sin(ph*6.283))*-0.8;
+ g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(1,0,14,2.8,0,0,7);g.fill();          // Schatten
+ g.strokeStyle='#8a5a42';g.lineWidth=1.5;g.lineCap='round';g.lineJoin='round';              // braune Beine, drei Zehen
+ [[-1,-sw],[6,sw]].forEach(([hx,o])=>{g.beginPath();g.moveTo(hx,-6);g.lineTo(hx+o*.5,-1);g.lineTo(hx+o,0);
+  g.moveTo(hx+o,0);g.lineTo(hx+o+3.5,0);g.moveTo(hx+o,0);g.lineTo(hx+o+2.5,1);g.moveTo(hx+o,0);g.lineTo(hx+o-2,.5);g.stroke()});
+ g.translate(0,bob);
+ const body=()=>{g.beginPath();g.moveTo(17,-14);g.bezierCurveTo(17,-3,8,-1,-2,-1.5);g.bezierCurveTo(-13,-2,-17,-8,-15,-14);g.bezierCurveTo(-13,-22,-1,-25,6,-23);g.bezierCurveTo(13,-21,17,-19,17,-14);g.closePath()};
+ body();g.fillStyle='#7a5530';g.fill();g.save();body();g.clip();
+ for(let i=0;i<20;i++){const r=i/5|0;g.fillStyle=i%3?'#3a2717':'#a27b47';g.beginPath();g.ellipse(-13+(i%5)*5+(r&1)*2.5,-21+r*3.6,2.4,1.5,.5,0,7);g.fill()} // Schuppenmuster
+ g.fillStyle='#ead6a4';g.beginPath();g.ellipse(7,-8,13,9,0,0,7);g.fill();                    // cremefarbene Brust
+ g.fillStyle='#1d140c';for(let i=0;i<16;i++){g.beginPath();g.ellipse(1+(i%4)*4+(i>>2&1)*2,-14+(i>>2)*3.2,.8,1.1,0,0,7);g.fill()} // schwarze Brustpunkte
+ g.strokeStyle='#efdcab';g.lineWidth=2.2;g.beginPath();g.moveTo(9,-23);g.quadraticCurveTo(-4,-23,-15,-13);g.moveTo(11,-18.5);g.quadraticCurveTo(-3,-19,-14.5,-8);g.stroke(); // zwei Rückenstreifen
+ g.restore();body();g.strokeStyle='#2a1a0e';g.lineWidth=.9;g.stroke();
+ g.fillStyle=rooster?'#c0392b':'#5a4026';g.beginPath();g.arc(14,-22,5.2,0,7);g.fill();g.lineWidth=.8;g.stroke();   // kleiner Kopf
+ if(rooster){g.fillStyle='#a51f1b';g.beginPath();g.arc(11,-27,2.1,0,7);g.arc(14,-28,2.2,0,7);g.arc(17,-27,1.8,0,7);g.fill()}
+ g.fillStyle='#ecd9a8';g.beginPath();g.ellipse(15,-19.3,3.8,2.5,.2,0,7);g.fill();             // Wange/Kehle
+ g.strokeStyle='#f2e2b6';g.lineWidth=1.8;g.beginPath();g.moveTo(9.5,-24);g.quadraticCurveTo(14,-24.8,19,-22.5);g.stroke(); // Augenbraue
+ g.lineWidth=1;g.beginPath();g.moveTo(10,-26.4);g.lineTo(16,-26.6);g.stroke();
+ g.fillStyle='#1a120a';g.beginPath();g.arc(15.5,-22.2,1.5,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(16,-22.7,.5,0,7);g.fill();
+ g.fillStyle='#8d6b58';g.beginPath();g.moveTo(18.5,-23);g.quadraticCurveTo(23,-21.5,23,-19);g.lineTo(19,-20);g.closePath();g.fill(); // Schnabel
+ g.restore();
+}
+function drawChick(g,x,y,s=1,phase=0,face=1){
+ const step=Math.sin(phase*6)*1.3,bob=Math.abs(Math.sin(phase*6))*.7;
+ g.save();g.translate(x,y-bob);g.scale(s*face,s);
+ g.fillStyle='rgba(0,0,0,.2)';g.beginPath();g.ellipse(0,0,9,2,0,0,7);g.fill();
+ g.fillStyle='#f4d84f';g.beginPath();g.ellipse(0,-8,8,7,0,0,7);g.fill();g.beginPath();g.arc(4,-14,5,0,7);g.fill();
+ g.fillStyle='#f59b32';g.beginPath();g.moveTo(8,-14);g.lineTo(13,-12);g.lineTo(8,-11);g.fill();
+ g.fillStyle='#23170d';g.beginPath();g.arc(5,-15,1,0,7);g.fill();
+ g.strokeStyle='#c8792c';g.lineWidth=1.5;g.beginPath();g.moveTo(-2,-2);g.lineTo(-2-step,-.5);g.lineTo(-5-step,2);g.moveTo(3,-2);g.lineTo(3+step,-.5);g.lineTo(6+step,2);g.stroke();
+ g.restore();
+}
+const quailIcon=quailSpritePath;
+const roosterIcon=roosterSpritePath;
+const chickIcon=(()=>{const k=document.createElement('canvas');k.width=k.height=48;const g=k.getContext('2d');drawChick(g,24,39,1.6);return k.toDataURL()})();
+function drawApple(g,x,y,r){
+ g.fillStyle='#4a1a12';[-.28,.28].forEach(d=>{g.beginPath();g.arc(x+d*r,y,r*.78+1,0,7);g.fill()});
+ g.fillStyle='#c0392b';[-.28,.28].forEach(d=>{g.beginPath();g.arc(x+d*r,y,r*.78,0,7);g.fill()});
+ g.fillStyle='#e9776a';g.beginPath();g.ellipse(x-r*.4,y-r*.3,r*.2,r*.12,-.6,0,7);g.fill();
+ g.strokeStyle='#5a3a1e';g.lineWidth=Math.max(1,r*.15);g.beginPath();g.moveTo(x,y-r*.6);g.lineTo(x+r*.1,y-r*1.05);g.stroke();
+ g.fillStyle='#4f8f3c';g.beginPath();g.ellipse(x+r*.45,y-r*.85,r*.35,r*.17,-.4,0,7);g.fill();
+}
+const appleIcon=(()=>{const k=document.createElement('canvas');k.width=k.height=48;const g=k.getContext('2d');drawApple(g,24,28,16);return k.toDataURL()})();
+const eggIcon='Ei normale Wachtel.png';
+const celadonEggIcon='Ei spalterbig Celadon.png';
+const pureCeladonEggIcon='Ei reinerbig Celadon.png';
+const feedIcon=(()=>{const k=document.createElement('canvas');k.width=k.height=48;const g=k.getContext('2d');
+ g.fillStyle='#4a3220';g.beginPath();g.moveTo(10,42);g.quadraticCurveTo(6,24,14,16);g.lineTo(34,16);g.quadraticCurveTo(42,24,38,42);g.closePath();g.fill();
+ g.fillStyle='#d9bf86';g.beginPath();g.moveTo(11.5,40.5);g.quadraticCurveTo(8,24,15.5,17.5);g.lineTo(32.5,17.5);g.quadraticCurveTo(40,24,36.5,40.5);g.closePath();g.fill();
+ g.fillStyle='#4a3220';g.beginPath();g.moveTo(16,16);g.lineTo(14,8);g.lineTo(34,8);g.lineTo(32,16);g.fill();g.fillStyle='#d9bf86';g.fillRect(16,9.5,16,6);
+ g.strokeStyle='#8a5a2b';g.lineWidth=2;g.beginPath();g.moveTo(15,15.5);g.lineTo(33,15.5);g.stroke();drawApple(g,24,29,7);return k.toDataURL()})();   // Futtersack
+const dogfoodIcon='Grafiken/Hundefutterdose.png';
+const dogfoodImage=new Image();
+dogfoodImage.onerror=()=>{console.error('Dosengrafik konnte nicht geladen werden: '+dogfoodIcon);toast('Dosengrafik konnte nicht geladen werden.')};
+dogfoodImage.src=dogfoodIcon;
+const wormIcon=(()=>{const k=document.createElement('canvas');k.width=k.height=48;const g=k.getContext('2d');
+ g.lineCap='round';g.lineWidth=5;[['#7f241c',[[10,17],[16,13],[22,16],[28,12],[36,16]]],['#a83428',[[12,29],[18,25],[24,29],[30,25],[36,29]]]].forEach(([col,pts])=>{g.strokeStyle=col;g.beginPath();g.moveTo(pts[0][0],pts[0][1]);pts.slice(1).forEach(p=>g.lineTo(p[0],p[1]));g.stroke()});
+ return k.toDataURL()})();
+const premiumFeedIcon=(()=>{const k=document.createElement('canvas');k.width=k.height=48;const g=k.getContext('2d');
+ g.fillStyle='#49321f';g.beginPath();g.moveTo(10,42);g.quadraticCurveTo(6,24,14,16);g.lineTo(34,16);g.quadraticCurveTo(42,24,38,42);g.closePath();g.fill();
+ g.fillStyle='#e7c65a';g.beginPath();g.moveTo(11.5,40.5);g.quadraticCurveTo(8,24,15.5,17.5);g.lineTo(32.5,17.5);g.quadraticCurveTo(40,24,36.5,40.5);g.closePath();g.fill();
+ g.fillStyle='#8c5a24';g.beginPath();g.arc(24,28,8,0,7);g.fill();g.fillStyle='#fff0ad';g.font='bold 14px Georgia';g.fillText('★',19,33);return k.toDataURL()})();
+const chickFeedIcon=(()=>{const k=document.createElement('canvas');k.width=k.height=48;const g=k.getContext('2d');
+ g.fillStyle='#49321f';g.beginPath();g.moveTo(10,42);g.quadraticCurveTo(6,24,14,16);g.lineTo(34,16);g.quadraticCurveTo(42,24,38,42);g.closePath();g.fill();
+ g.fillStyle='#f4d84f';g.beginPath();g.moveTo(11.5,40.5);g.quadraticCurveTo(8,24,15.5,17.5);g.lineTo(32.5,17.5);g.quadraticCurveTo(40,24,36.5,40.5);g.closePath();g.fill();
+ g.fillStyle='#7d5128';g.fillRect(14,24,20,10);g.fillStyle='#fff0ad';g.font='bold 7px Georgia';g.fillText('KUEKEN',15,31);return k.toDataURL()})();
+const eggCartonIcon=item=>{const k=document.createElement('canvas');k.width=k.height=48;const g=k.getContext('2d');
+ g.fillStyle='#49321f';g.beginPath();g.moveTo(5,15);g.lineTo(24,7);g.lineTo(43,15);g.lineTo(40,40);g.lineTo(8,40);g.closePath();g.fill();
+ g.fillStyle='#d5a76f';g.beginPath();g.moveTo(8,16);g.lineTo(24,10);g.lineTo(40,16);g.lineTo(38,37);g.lineTo(10,37);g.closePath();g.fill();
+ for(let i=0;i<12;i++){const egg=item.eggs[i],x=14+(i%4)*7,y=20+Math.floor(i/4)*6;
+  g.fillStyle=egg?(celadonGenotypeOf(egg)==='CC'?'#86cce0':celadonGenotypeOf(egg)==='Cc'?'#b9d6c6':'#f5edcf'):'#9d794d';
+  g.beginPath();g.ellipse(x,y,2,2.7,0,0,7);g.fill()}
+ g.strokeStyle='#6b4425';g.lineWidth=1;g.strokeRect(7.5,15.5,33,22);return k.toDataURL()};
+const ICON={quail:quailIcon,rooster:roosterIcon,chick:chickIcon,apple:appleIcon,egg:eggIcon,feed:feedIcon,premiumFeed:premiumFeedIcon,chickFeed:chickFeedIcon,worm:wormIcon,dogfood:dogfoodIcon};
+const eggItemIcon=item=>celadonGenotypeOf(item)==='CC'?pureCeladonEggIcon:
+ celadonGenotypeOf(item)==='Cc'?celadonEggIcon:eggIcon;
+const birdIcon=it=>{
+ const rooster=it.type==='rooster'||(it.type==='deadQuail'&&it.sex==='rooster');
+ const sprite=birdSpriteFor(rooster,genotypeOf(it),goldGenotypeOf(it),tenebrosusGenotypeOf(it),rotkopfGenotypeOf(it),scheckungGenotypeOf(it),brownGenotypeOf(it));
+ return sprite instanceof HTMLCanvasElement?sprite.toDataURL('image/png'):sprite&&sprite.src;
+};
+const itemIcon=it=>isAdultQuail(it)||it.type==='deadQuail'?birdIcon(it):it.type==='egg'?eggItemIcon(it):it.type==='eggCarton'?eggCartonIcon(it):ICON[it.type];
+const itemPreview=document.getElementById('itemPreview'),itemPreviewImage=document.getElementById('itemPreviewImage'),itemPreviewSymbol=document.getElementById('itemPreviewSymbol'),itemPreviewGenes=document.getElementById('itemPreviewGenes'),itemPreviewName=document.getElementById('itemPreviewName');
+function hideItemPreview(){itemPreview.hidden=true;itemPreviewGenes.hidden=true;itemPreviewName.hidden=true}
+function positionItemPreview(x,y){
+ const width=itemPreview.offsetWidth,height=itemPreview.offsetHeight;
+ let left=x+18,top=y+18;
+ if(left+width>innerWidth-8)left=x-width-18;
+ if(top+height>innerHeight-8)top=y-height-18;
+ itemPreview.style.left=`${Math.max(8,Math.min(left,innerWidth-width-8))}px`;
+ itemPreview.style.top=`${Math.max(8,Math.min(top,innerHeight-height-8))}px`;
+}
+function showItemPreview(item,event){
+ if(event.pointerType==='touch')return;
+ const src=itemIcon(item);
+ if(!src)return;
+ itemPreviewImage.src=src;
+ itemPreviewImage.style.filter=item.type==='deadQuail'?'grayscale(1) brightness(.55)':'';
+ const spoiledEgg=isSpoiledEgg(item);
+ const animal=isAdultQuail(item)||item.type==='deadQuail';
+ itemPreviewSymbol.hidden=!spoiledEgg&&!isAdultQuail(item)&&item.type!=='deadQuail';
+ itemPreviewSymbol.textContent=spoiledEgg?'💨':item.type==='deadQuail'?'†':item.type==='rooster'?'♂':'♀';
+ const notation=animal?assessmentGeneNotation(item):'';
+ itemPreviewGenes.textContent=notation;
+ itemPreviewGenes.hidden=!notation;
+ itemPreviewName.textContent=animal&&item.assessmentName?item.assessmentName:'';
+ itemPreviewName.hidden=!itemPreviewName.textContent;
+ itemPreview.hidden=false;
+ positionItemPreview(event.clientX,event.clientY);
+}
+
+/* ---------- UI: Inventare & Drag and Drop ---------- */
+let drag=null,current=null,winLists=[],selectedIncubatorGroup=0,touchSelection=null;   // winLists: Slot-Listen des offenen Fensters (Ziel für Rechtsklick-Transfer)
+const $=id=>document.getElementById(id);
+const characterChoiceButtons=[...document.querySelectorAll('[data-player-character]')];
+const characterSelectStatus=$('characterSelectStatus');
+const characterSpritesToLoad=[
+ ...Object.entries(playerSprites).map(([name,sprite])=>({name,image:sprite.image,src:sprite.src,character:name})),
+ {name:'Erzieherin und 5 Kinder',image:daycareSprites.image,src:daycareSprites.src}
+];
+let characterSpritesPending=characterSpritesToLoad.length,characterSpriteFailures=[];
+function drawCharacterPortrait(name){
+ const sprite=playerSprites[name],canvas=characterChoiceButtons.find(button=>button.dataset.playerCharacter===name).querySelector('canvas'),ctx=canvas.getContext('2d');
+ const [sx,sy,sw,sh]=sprite.crop,scale=Math.min(canvas.width/sw,canvas.height/sh),width=sw*scale,height=sh*scale;
+ ctx.clearRect(0,0,canvas.width,canvas.height);ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(sprite.image,sx,sy,sw,sh,(canvas.width-width)/2,(canvas.height-height)/2,width,height);
+}
+function finishCharacterSpriteLoad(entry,failed=false){
+ characterSpritesPending--;
+ if(failed)characterSpriteFailures.push(entry.name);
+ else if(entry.character)drawCharacterPortrait(entry.character);
+ if(characterSpritesPending)return;
+ if(characterSpriteFailures.length){
+  characterSelectStatus.textContent=`Grafiken konnten nicht geladen werden: ${characterSpriteFailures.join(', ')}. Prüfe den Unterordner „Grafiken“ im Spielordner.`;
+  return;
+ }
+ characterChoiceButtons.forEach(button=>{button.disabled=false});
+ characterSelectStatus.textContent='Klicke auf die Farmer- oder Farmerin-Grafik, um das Spiel zu beginnen.';
+}
+characterChoiceButtons.forEach(button=>button.addEventListener('click',()=>{
+ if(characterSpritesPending||characterSpriteFailures.length)return;
+ player.character=button.dataset.playerCharacter;
+ $('characterSelect').hidden=true;
+ toast('Willkommen! Bestelle Wachteln und Futter am Computer; Kundenaufträge findest du am Schwarzen Brett im Stall.');
+}));
+characterSpritesToLoad.forEach(entry=>{
+ entry.image.onload=()=>finishCharacterSpriteLoad(entry);
+ entry.image.onerror=()=>finishCharacterSpriteLoad(entry,true);
+ entry.image.src=entry.src;
+});
+function updateGameClock(){
+ const day=Math.floor(gameDays);
+ if(day===lastDisplayedGameDay)return;
+ lastDisplayedGameDay=day;
+ const clock=$('gameClock');
+ if(clock)clock.textContent=`Spieltag ${day%GAME_YEAR_DAYS+1} · Jahr ${Math.floor(day/GAME_YEAR_DAYS)+1}`;
+}
+function toast(m){const e=$('toast');e.textContent=m;e.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.opacity=0,2500)}
+const boxNoteKey=box=>`wachtelhof.breeding-box-note.${Number(box.name.slice(4))}`;
+boxes.forEach(box=>{
+ try{box.note=localStorage.getItem(boxNoteKey(box))||''}
+ catch(error){console.error(`Notizen für ${box.name} konnten nicht geladen werden.`,error);toast(`Notizen für ${box.name} konnten nicht geladen werden.`)}
+});
+const ITEM_MARKS=[
+ {label:'Gelb',color:'#f1c40f'},
+ {label:'Grün',color:'#27ae60'},
+ {label:'Blau',color:'#3498db'},
+ {label:'Rot',color:'#e74c3c'},
+ {label:'Lila',color:'#9b59b6'},
+ {label:'Keine Markierung',color:''}
+];
+const isMarkableItem=item=>item&&['quail','rooster','chick','egg','eggCarton'].includes(item.type);
+let markMenu=null;
+function closeItemMarkMenu(){if(markMenu){markMenu.remove();markMenu=null}}
+function openColorMarkMenu(container,activeColor,onSelect){
+ closeItemMarkMenu();
+ const menu=document.createElement('div');menu.className='mark-menu';menu.setAttribute('role','group');menu.setAttribute('aria-label','Farbmarkierung auswählen');
+ ITEM_MARKS.forEach(({label,color})=>{
+  const button=document.createElement('button');button.type='button';button.className='mark-option';button.title=label;button.setAttribute('aria-label',label);
+  if(color)button.style.backgroundColor=color;else button.dataset.none='true';
+  button.setAttribute('aria-pressed',String((activeColor||'')===color));
+  button.onclick=e=>{
+   e.stopPropagation();
+   onSelect(color);
+   closeItemMarkMenu();refresh();
+  };
+  menu.appendChild(button);
+ });
+ container.appendChild(menu);markMenu=menu;
+}
+function openItemMarkMenu(slot,item){openColorMarkMenu(slot,item.markColor,color=>{
+ if(color)item.markColor=color;else delete item.markColor;
+ if(item.type==='eggCarton'&&color)item.eggs.forEach(egg=>{if(egg)egg.markColor=color});
+})}
+addEventListener('pointerdown',e=>{
+ if(markMenu&&!markMenu.contains(e.target)&&!markMenu.parentElement.contains(e.target))closeItemMarkMenu();
+});
+const mobileTouch=()=>matchMedia('(max-width:1024px) and (pointer:coarse)').matches;
+function moveSlot(source,sourceIndex,target,targetIndex){
+ const a=source[sourceIndex],b=target[targetIndex];
+ if(!a||source===target&&sourceIndex===targetIndex)return false;
+ const sourceIncubator=incubatorGroupForInput(source);
+ const sealedSource=packingBoxes.some(p=>p&&p.slots===source&&p.status==='ready');
+ const sealedTarget=packingBoxes.some(p=>p&&p.slots===target&&p.status==='ready');
+ if(sealedSource||sealedTarget){toast('Der volle Auftragskarton wartet auf den LKW');return false}
+ if((isSpoiledEgg(a)&&target!==trashBin.inp&&target!==player.slots)||(isSpoiledEgg(b)&&source!==trashBin.inp&&source!==player.slots)){toast('Verdorbene Eier können nur im Mülleimer entsorgt werden.');return false}
+ if(sourceIncubator&&sourceIncubator.enabled&&a.type==='egg'&&target!==trashBin.inp&&target!==player.slots){toast('Das Ei verdirbt beim Herausnehmen aus dem eingeschalteten Brüter.');return false}
+ if(target===trashBin.inp&&!canPut(target,a)){toast('Wachteln und Küken können nicht im Mülleimer entsorgt werden.');return false}
+ if(!canPut(target,a,[b])||!canPut(source,b,[a])){toast('Das passt hier nicht hinein');return false}
+ source[sourceIndex]=b;target[targetIndex]=a;
+ applyEggCartonMark(target,a);applyEggCartonMark(source,b);
+ if(sourceIncubator&&a.type==='egg')handleIncubatorEggRemoval(sourceIncubator,a);
+ if(source===trashBin.inp){delete a.trashExpiresAt;if(b)b.trashExpiresAt=t+10}
+ if(target===trashBin.inp){a.trashExpiresAt=t+10;if(b)delete b.trashExpiresAt}
+ if(source===shop.eggStation&&a.type==='egg')tryPackEggCarton();
+ if(target===shop.eggStation&&a.type==='egg')tryPackEggCarton();
+ if(source===shop.slots||target===shop.slots)tryPackEggCarton();
+ queueDonationPickup(target);
+ const pack=packingBoxes.find(p=>p&&p.slots===target);if(pack)completePackingBox(pack);
+ return true;
+}
+function updateTouchActions(){
+ if(touchSelection&&touchSelection.arr[touchSelection.i]!==touchSelection.item)touchSelection=null;
+ const item=touchSelection&&touchSelection.item;
+ $('touchStatus').textContent=item?'Zielplatz antippen oder Aktion wählen.':'Gegenstand und danach Zielplatz antippen.';
+ $('touchPreview').hidden=!item;
+ $('touchMark').hidden=!isMarkableItem(item);
+ $('touchOpen').hidden=!(item&&item.type==='eggCarton'&&(touchSelection.arr===player.slots||touchSelection.arr===storageShelf));
+ $('touchCancel').hidden=!item;
+}
+function selectTouchSlot(arr,i){
+ if(touchSelection&&touchSelection.arr[touchSelection.i]!==touchSelection.item)touchSelection=null;
+ if(!touchSelection){if(arr[i])touchSelection={arr,i,item:arr[i]}}
+ else if(touchSelection.arr===arr&&touchSelection.i===i)touchSelection=null;
+ else if(moveSlot(touchSelection.arr,touchSelection.i,arr,i))touchSelection=null;
+ refresh();
+}
+$('touchCancel').onclick=()=>{touchSelection=null;refresh()};
+$('touchPreview').onclick=()=>{
+ if(!touchSelection)return;
+ if(!itemPreview.hidden){hideItemPreview();return}
+ const rect=$('touchPreview').getBoundingClientRect();
+ showItemPreview(touchSelection.item,{clientX:rect.left+rect.width/2,clientY:rect.top});
+};
+$('touchMark').onclick=()=>{if(touchSelection)openItemMarkMenu($('touchActions'),touchSelection.item)};
+$('touchOpen').onclick=()=>{if(touchSelection&&touchSelection.item.type==='eggCarton')openEggCarton(touchSelection.item)};
+function renderGrid(el,arr,cols,offset=0,limit=arr.length,markColorOverride=''){
+ ensureDonationCapacity(arr);
+ el.innerHTML='';el.className='grid';el.style.gridTemplateColumns=`repeat(${cols},var(--slot-size,48px))`;
+ for(let i=offset;i<Math.min(arr.length,offset+limit);i++){
+  const it=arr[i];
+  const s=document.createElement('div');s.className='slot';
+  if(touchSelection&&touchSelection.arr===arr&&touchSelection.i===i&&touchSelection.item===it)s.classList.add('touch-selected');
+  if(it&&isAdultQuail(it))s.title=`Alter: ${formatQuailAge(it)} von 2 Jahren`;
+  if(it&&it.type==='deadQuail'){s.classList.add('dead-quail');s.title='Tote Wachtel – im Mülleimer entsorgen.'}
+  if(isSpoiledEgg(it)){s.classList.add('spoiled-egg');s.title='Verdorbenes Ei – nur im Mülleimer entsorgen.'}
+  if(arr===trashBin.inp&&it)s.title+=` Löscht in ${Math.max(0,it.trashExpiresAt-t).toFixed(1)} Sekunden`;
+  if(it){const im=document.createElement('img');im.src=itemIcon(it);im.draggable=true;
+   const markColor=markColorOverride||it.markColor;
+   if(isMarkableItem(it)&&markColor){im.classList.add('marked-item');im.style.setProperty('--item-mark',markColor)}
+   im.ondragstart=e=>{drag={arr,i};e.dataTransfer.setData('text','q');};im.ondragend=()=>{drag=null};s.appendChild(im);
+   if(isAdultQuail(it)){
+    const symbol=document.createElement('span'),rooster=it.type==='rooster';
+    symbol.className='sex-symbol';symbol.textContent=rooster?'♂':'♀';symbol.title=rooster?'Hahn':'Henne';symbol.setAttribute('aria-label',rooster?'Hahn':'Henne');s.appendChild(symbol);
+   }else if(it.type==='deadQuail'){const marker=document.createElement('span');marker.className='dead-marker';marker.textContent='†';marker.title='Tote Wachtel';s.appendChild(marker)}
+   else if(isSpoiledEgg(it)){const marker=document.createElement('span');marker.className='spoiled-egg-marker';marker.textContent='💨';marker.title='Verdorbenes Ei – nur im Mülleimer entsorgen.';s.appendChild(marker)}
+   if(['feed','premiumFeed','chickFeed'].includes(it.type)){const bar=document.createElement('div');bar.className='fbar';bar._it=it;bar.style.width=Math.max(0,it.amt)*.38+'px';s.appendChild(bar)}}
+  s._arr=arr;s._i=i;   // für den Leertasten-Transfer (Slot unter dem Zeiger finden)
+  if(it&&it.type==='eggCarton'){
+   if(isMarkableItem(it)){
+    const marker=document.createElement('button');marker.type='button';marker.className='mark-trigger';marker.title='Eierkarton-Farbe markieren';marker.setAttribute('aria-label','Eierkarton-Farbe markieren');marker.style.backgroundColor=it.markColor||'#fff';
+    marker.onclick=e=>{e.stopPropagation();openItemMarkMenu(s,it)};s.appendChild(marker);
+   }
+  }
+  s.onclick=()=>{
+   if(mobileTouch()){selectTouchSlot(arr,i);return}
+   const item=arr[i];
+   if(item&&item.type==='eggCarton'&&(arr===player.slots||arr===storageShelf))openEggCarton(item);
+   else if(isMarkableItem(item)&&item.type!=='eggCarton')openItemMarkMenu(s,item);
+  };
+  if(it){
+   s.onpointerenter=e=>showItemPreview(it,e);
+   s.onpointermove=e=>{if(!itemPreview.hidden)positionItemPreview(e.clientX,e.clientY)};
+   s.onpointerleave=hideItemPreview;
+  }
+  s.ondragover=e=>{e.preventDefault();s.classList.add('over')};
+  s.ondragleave=()=>s.classList.remove('over');
+  s.ondrop=e=>{e.preventDefault();if(!drag)return;
+   const moved=moveSlot(drag.arr,drag.i,arr,i);drag=null;if(moved)refresh()};
+  el.appendChild(s)}
+}
+/* Leertaste (Zeiger über einem Slot): Item ins jeweils andere Inventar schieben (Spielerinventar <-> offenes Fenster). Umschalt = alle gleichen Items. */
+function quickMove(arr,i,all){
+ const it=arr[i];if(!it)return;
+ if(packingBoxes.some(p=>p&&p.slots===arr&&p.status==='ready'))return toast('Der volle Auftragskarton wartet auf den LKW');
+ const targets=arr===player.slots?winLists:[player.slots],sourceIncubator=incubatorGroupForInput(arr);let moved=0,trashRejected=false;
+ for(let k=0;k<arr.length;k++){
+  if(!all&&k!==i)continue;const x=arr[k];if(!x||(all&&x.type!==it.type))continue;
+  targets.forEach(ensureDonationCapacity);
+  const L=targets.find(L=>!packingBoxes.some(p=>p&&p.slots===L&&p.status==='ready')&&canPut(L,x)&&L.includes(null));
+  if(!L){if(targets.includes(trashBin.inp)&&['quail','rooster','chick'].includes(x.type))trashRejected=true;break}
+  applyEggCartonMark(L,x);
+  L[L.indexOf(null)]=x;arr[k]=null;
+  if(L===trashBin.inp)x.trashExpiresAt=t+10;
+  if(arr===trashBin.inp)delete x.trashExpiresAt;
+  if(sourceIncubator&&x.type==='egg')handleIncubatorEggRemoval(sourceIncubator,x);
+  if(L===shop.eggStation||arr===shop.slots)tryPackEggCarton();
+  queueDonationPickup(L);
+  const pack=packingBoxes.find(p=>p&&p.slots===L);if(pack)completePackingBox(pack);moved++}
+ if(moved){if(targets.includes(trashBin.inp))toast(`${moved} Gegenstand${moved===1?'':'e'} in den Mülleimer gelegt.`);refresh()}
+ else if(trashRejected)toast('Wachteln und Küken können nicht im Mülleimer entsorgt werden.');
+ else toast(arr===player.slots&&!winLists.length?'Öffne zuerst ein Fenster (Box, Karton oder Mühle)':'Kein freier Platz oder passt nicht hinein');
+}
+const editingText=target=>target instanceof HTMLElement&&(target.isContentEditable||target.matches('input:not([type="checkbox"]),textarea,select'));
+addEventListener('keydown',e=>{
+ if(e.code!=='KeyV'||e.repeat||!current||editingText(e.target))return;
+ e.preventDefault();
+ const el=document.elementFromPoint(mx,my),slot=el&&el.closest('.slot');
+ if(!slot||!slot._arr||!slot._arr[slot._i])return toast('Zeige auf ein Item, das du verschieben möchtest');
+ quickMove(slot._arr,slot._i,true);
+});
+let mx=0,my=0;addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY});
+addEventListener('keydown',e=>{
+ if(e.code!=='Space'||editingText(e.target))return;
+ const el=document.elementFromPoint(mx,my),sl=el&&el.closest('.slot');
+ if(sl&&sl._arr){e.preventDefault();if(!e.repeat)quickMove(sl._arr,sl._i,e.shiftKey);return}
+ if(el===cv&&!carry&&!e.repeat){const[x,y]=toW({clientX:mx,clientY:my}),h=appleAt(x,y);   // Apfel unter dem Zeiger direkt einsammeln
+  if(h){e.preventDefault();const i=player.slots.indexOf(null);
+   if(i<0)return toast('Inventar voll');
+   if(h.g)ground.splice(ground.indexOf(h.g),1);else{h.a.on=false;h.a.t=45}
+   player.slots[i]={type:'apple',id:++uid};refresh()}}});
+function refresh(){
+ const inventory=$('inv'),panel=$('win').querySelector('.pnl'),inventoryScroll=inventory.scrollTop,panelScroll=panel.scrollTop;
+ hideItemPreview();closeItemMarkMenu();updateTouchActions();renderGrid($('pgrid'),player.slots,5);if(current)current.build($('wb'));
+ document.body.classList.toggle('no-inventory-menu',!!current&&!winLists.length);
+ inventory.scrollTop=inventoryScroll;panel.scrollTop=panelScroll;
+}
+[...birdSpriteImages.values(),scheckungHeterozygousLayerImage,scheckungHomozygousLayerImage].forEach(image=>{
+ image.addEventListener('load',()=>{scheckungSpriteCache.clear();if(current)refresh();else renderGrid($('pgrid'),player.slots,5)});
+});
+function openWin(title,build,onClose){releaseMobileMovement();closeWin();winLists=[];current={title,build,onClose};document.body.classList.add('menu-open');$('wt').textContent=title;$('win').hidden=false;$('win').querySelector('.pnl').scrollTop=0;refresh()}
+function closeWin(){hideItemPreview();if(current&&current.onClose)current.onClose();current=null;touchSelection=null;document.querySelectorAll('.slot.touch-selected').forEach(slot=>slot.classList.remove('touch-selected'));updateTouchActions();document.body.classList.remove('menu-open','no-inventory-menu','shop-open','hofladen-open','trash-open','assessment-open','assessment-filled-open');$('win').hidden=true}
+$('wx').onclick=closeWin;addEventListener('keydown',e=>{if(e.key==='Escape')closeWin()});
+$('win').addEventListener('mousedown',e=>{if(e.target.id==='win')closeWin()});
+const openContainer=(o,title)=>openWin(title||o.name,el=>{
+ el.className='';
+ if(o.nursery){
+  el.innerHTML=`<div style="text-align:center;font-size:13px">Kükenaufzucht (max. 20; Futter nötig)</div><div id="bc"></div><div style="text-align:center;font-size:12px">Ab Schlupf werden Küken mit Futter nach ${CHICK_GROWTH_DAYS} Spieltagen (${formatGameDuration(CHICK_GROWTH_DAYS)}; 4 Wochen) erwachsen.</div><h3 style="margin:10px 0 4px">Futter (Wachtel- oder Kükenfutter)</h3><div id="bf"></div><div id="fl" style="text-align:center;font-size:12px;margin-top:4px"></div><button class="b" id="showGrown">Ausgewachsene Tiere abholen</button>`;
+  renderGrid($('bc'),o.chicks,5);renderGrid($('bf'),o.feed,2);$('fl')._box=o;winLists=[o.chicks,o.feed];
+  el.querySelector('#showGrown').onclick=()=>openGrownBox(o);
+  return;
+ }
+ el.innerHTML=`<div style="text-align:center;font-size:13px">Wachteln (${o.slots.filter(isAdultQuail).length}/20) · tote: ${deadQuailCount(o.slots)}</div><div id="ba"></div><div style="text-align:center;font-size:13px;margin-top:8px">Eier (1 je Henne / 20 s)</div><div id="be"></div><h3 style="margin:10px 0 4px">Futter (nur Wachtelfutter)</h3><div id="bf"></div><div id="fl" style="text-align:center;font-size:12px;margin-top:4px"></div>`;
+ renderGrid($('ba'),o.slots,5);renderGrid($('be'),o.eggs,5);renderGrid($('bf'),o.feed,2);$('fl')._box=o;winLists=[o.slots,o.feed,o.eggs]});
+const openBoxNotes=o=>openWin(`${o.name} – Infotafel`,el=>{
+ el.className='ord';
+ el.innerHTML=`<label for="boxNoteText">Freitext-Notizen zu ${o.name}</label><textarea id="boxNoteText" class="box-notes" rows="10" aria-label="Notizen zu ${o.name}" placeholder="Notizen zu Tieren, Verpaarungen oder Beobachtungen ..."></textarea><div id="boxNoteStatus" style="font-size:12px">Wird automatisch in diesem Browser gespeichert.</div>`;
+ const input=$('boxNoteText'),status=$('boxNoteStatus');
+ input.value=o.note;
+ input.oninput=()=>{
+  o.note=input.value;
+  try{localStorage.setItem(boxNoteKey(o),o.note);status.textContent='Gespeichert.'}
+  catch(error){console.error(`Notizen für ${o.name} konnten nicht gespeichert werden.`,error);status.textContent='Speichern fehlgeschlagen. Bitte kopiere deine Notizen zur Sicherheit.'}
+ };
+});
+const assessmentGeneRows=[
+ {key:'wildfarbig',label:'Wildfarbig',letter:'W',notation:{spalterbig:'w/W',reinerbig:'W/W'}},
+ {key:'gold',label:'Goldsprenkel',letter:'G',notation:{spalterbig:'g/G',reinerbig:'G/G'}},
+ {key:'tenebrosus',label:'Tenebrosus',letter:'T',notation:{spalterbig:'t/T',reinerbig:'T/T'}},
+ {key:'rotkopf',label:'Rotkopf',letter:'R',notation:{spalterbig:'r/R',reinerbig:'r/r'}},
+ {key:'braun',label:'Braun',letter:'b',notation:{spalterbig:'B/b',reinerbig:'b/b'}},
+ {key:'fee',label:'Fee (Falbfee)',letter:'f',notation:{spalterbig:'f/F',reinerbig:'F/F'}},
+ {key:'scheckung',label:'Scheckung',letter:'s',notation:{spalterbig:'s/S',reinerbig:'S/S'}},
+ {key:'celadon',label:'Celadon',letter:'C',notation:{spalterbig:'c/C',reinerbig:'C/C'}}
+];
+const assessmentGeneNotation=item=>assessmentGeneRows.filter(({key})=>item&&item.assessmentGenes&&item.assessmentGenes[key]).map(({key,notation})=>key==='braun'&&item.type!=='rooster'&&item.sex!=='rooster'?'b/W':notation[item.assessmentGenes[key]]).join(' · ');
+const openAssessmentTable=()=>{
+ openWin('Beurteilungstisch',el=>{
+  el.className='assessment-content';
+  const bird=assessmentTable.slots[0],rooster=bird&&(bird.type==='rooster'||bird.type==='deadQuail'&&bird.sex==='rooster');
+  document.body.classList.toggle('assessment-filled-open',!!bird);
+  const rows=assessmentGeneRows.map(({key,label,letter})=>`<tr><th scope="row">${label} <small>(${letter})</small></th><td><input type="checkbox" data-gene="${key}" data-state="spalterbig" aria-label="${label}: spalterbig"></td><td><input type="checkbox" data-gene="${key}" data-state="reinerbig" aria-label="${label}: reinerbig"></td></tr>`).join('');
+  el.innerHTML=`<div class="assessment-layout"><section class="assessment-bird-panel"><div id="assessmentEmpty" class="assessment-empty">Lege eine Henne oder einen Hahn auf den freien Platz.</div><div id="assessmentDetails" hidden><div class="assessment-bird-frame"><img id="assessmentBirdImage" alt=""><span id="assessmentBirdSex" class="sex-symbol"></span></div><label for="assessmentName" style="display:block;margin-top:8px;font-size:13px">Freitext-Name der Wachtel</label><input id="assessmentName" class="assessment-name" type="text" maxlength="60" placeholder="Name eingeben"><button class="b" id="assessmentReturn" type="button">Ins Spielerinventar zurücklegen</button></div><div id="assessmentSlot"></div></section><section id="assessmentGenes" hidden><table class="assessment-table"><thead><tr><th>Merkmal / Gen</th><th>Spalterbig</th><th>Reinerbig</th></tr></thead><tbody>${rows}</tbody></table><div style="font-size:11px;margin-top:6px">W ist hier nur ein Merksymbol für Wildfarbig. Die Kästchen zeigen deine Einschätzung, nicht den tatsächlichen Genotyp.</div></section></div>`;
+  renderGrid(el.querySelector('#assessmentSlot'),assessmentTable.slots,1);
+  winLists=[assessmentTable.slots];
+  if(!bird)return;
+  el.querySelector('#assessmentEmpty').hidden=true;
+  el.querySelector('#assessmentDetails').hidden=false;
+  el.querySelector('#assessmentGenes').hidden=false;
+  const image=el.querySelector('#assessmentBirdImage');
+  image.src=itemIcon(bird)||'';image.alt=rooster?'Wachtelhahn auf dem Beurteilungstisch':'Wachtelhenne auf dem Beurteilungstisch';
+  el.querySelector('#assessmentBirdSex').textContent=rooster?'♂':'♀';
+  el.querySelector('#assessmentBirdSex').title=rooster?'Hahn':'Henne';
+  if(bird.type==='deadQuail')image.parentElement.classList.add('dead-quail');
+  const nameInput=el.querySelector('#assessmentName');
+  nameInput.value=bird.assessmentName||'';
+  nameInput.oninput=()=>{if(nameInput.value)bird.assessmentName=nameInput.value;else delete bird.assessmentName};
+  const returnButton=el.querySelector('#assessmentReturn');
+  returnButton.disabled=!player.slots.includes(null);
+  returnButton.onclick=()=>quickMove(assessmentTable.slots,0,false);
+  el.querySelectorAll('input[data-gene]').forEach(input=>{
+   if(input.dataset.gene==='braun'&&input.dataset.state==='reinerbig'&&!rooster)input.disabled=true;
+   input.checked=!!bird.assessmentGenes&&bird.assessmentGenes[input.dataset.gene]===input.dataset.state;
+   input.onchange=()=>{
+    const key=input.dataset.gene,state=input.dataset.state;
+    if(input.checked){
+     bird.assessmentGenes=bird.assessmentGenes||{};
+     bird.assessmentGenes[key]=state;
+     el.querySelectorAll('input[data-gene]').forEach(other=>{if(other!==input&&other.dataset.gene===key)other.checked=false});
+    }else if(bird.assessmentGenes&&bird.assessmentGenes[key]===state)delete bird.assessmentGenes[key];
+    if(bird.assessmentGenes&&!Object.keys(bird.assessmentGenes).length)delete bird.assessmentGenes;
+   };
+  });
+ });
+ document.body.classList.add('assessment-open');
+};
+const openGrownBox=o=>openWin(`${o.name} – Erwachsene Tiere`,el=>{
+ el.className='ord';el.innerHTML=`<div>Ausgewachsene Tiere (${o.grown.filter(isAdultQuail).length}) · tote: ${deadQuailCount(o.grown)}</div><div id="bg"></div><button class="b" id="backToNursery">Zurück zur Kükenaufzucht</button>`;
+ renderGrid($('bg'),o.grown,5);winLists=[o.grown];
+ el.querySelector('#backToNursery').onclick=()=>openContainer(o,`${o.name} (Kükenaufzucht)`);
+});
+const openMachine=()=>openWin('Futtermühle',el=>{
+ el.className='';el.innerHTML='<div style="text-align:center;font-size:13px">Futtersorte auswählen</div><div style="text-align:center"><button class="b" data-recipe="feed">Wachtelfutter</button><button class="b" data-recipe="premiumFeed">Premium-Wachtelfutter</button><button class="b" data-recipe="chickFeed">Kükenfutter</button></div><div id="mrecipe" style="text-align:center;font-size:13px;margin:4px 0 4px"></div><div style="text-align:center;font-size:12px;margin-bottom:4px">Alle Eierfarben werden für Kükenfutter angenommen.</div><div id="mi"></div><div class="mtrack"><div id="mbar" style="width:'+machine.prog*100+'%"></div></div><div style="text-align:center;font-size:13px">Fertiges Futter</div><div id="mo"></div>';
+ const recipe=FEED_RECIPES[machine.recipe];
+ el.querySelectorAll('[data-recipe]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.recipe===machine.recipe));b.onclick=()=>{machine.recipe=b.dataset.recipe;refresh()}});
+ $('mrecipe').textContent='Rezept: '+recipe.description;
+ renderGrid($('mi'),machine.inp,4);renderGrid($('mo'),machine.out,4);winLists=[machine.inp]});
+const openWormMachine=()=>openWin('Wurmzucht',el=>{
+ el.className='';el.innerHTML='<div style="text-align:center;font-size:13px">Äpfel oder Hundefutterdosen einlegen</div><div id="wi"></div><div class="mtrack"><div id="wbar" style="width:'+wormMachine.prog*100+'%"></div></div><div style="text-align:center;font-size:13px">Würmer</div><div id="wo"></div>';
+ renderGrid($('wi'),wormMachine.inp,4);renderGrid($('wo'),wormMachine.out,4);winLists=[wormMachine.inp]});
+const openDogMachine=()=>openWin('Hundefutter-Verarbeitung',el=>{
+ el.className='';el.innerHTML='<div style="text-align:center;font-size:13px">Hennen oder Hähne einlegen</div><div id="di"></div><div class="mtrack"><div id="dbar" style="width:'+dogMachine.prog*100+'%"></div></div><div style="text-align:center;font-size:13px">Hundefutter-Dosen (1 Wachtel je Dose)</div><div id="do"></div>';
+ renderGrid($('di'),dogMachine.inp,4);renderGrid($('do'),dogMachine.out,4);winLists=[dogMachine.inp]});
+const openIncubator=(initialGroup=0)=>{
+ let selected=selectedIncubatorGroup=initialGroup;
+ openWin('Brutautomat',el=>{
+  const group=incubator.groups[selected],capacity=group.inp.length;
+  const inputCount=group.inp.filter(Boolean).length,outputCount=group.out.filter(Boolean).length;
+  const timerText=incubatorTimerText(group);
+  document.body.classList.add('incubator-open');
+  el.parentElement.classList.add('incubator-window');
+  el.className='ord incubator-panel';
+  el.innerHTML=`<div style="font-size:13px;max-width:250px;line-height:1.35;margin:0 auto">Vier getrennte Stammbereiche<br>Je 20 Plätze für Eier und Küken</div>
+   <div class="incubator-tabs" style="margin:8px 0">${incubator.groups.map((g,index)=>`<span class="incubator-tab"><button class="b" data-incubator-group="${index}" aria-pressed="${index===selected}" style="--tab-mark:${g.markColor||'#e7c65a'}">Stamm ${index+1}</button><button class="mark-trigger incubator-mark-trigger" type="button" data-incubator-mark="${index}" title="Stammfarbe markieren" aria-label="Farbe von Stamm ${index+1} markieren" style="background-color:${g.markColor||'#fff'}"></button></span>`).join('')}</div>
+   <div style="font-size:13px;margin:6px 0"><b>Stamm ${selected+1}</b> · Eier ${inputCount}/${capacity} · Küken ${outputCount}/${capacity}</div>
+   <div class="incubator-controls" style="margin:6px 0"><button class="incubator-power" id="incubatorToggle" type="button" aria-label="${group.enabled?'Brüter ausschalten':'Brüter einschalten'}" title="${group.enabled?'Brüter ausschalten':'Brüter einschalten'}" aria-pressed="${group.enabled}" ${!group.enabled&&!group.busy&&!inputCount?'disabled':''}>⏻</button><button class="incubator-fast" id="incubatorFast" type="button" aria-label="Brut mit Sortierspiel vorspulen" title="Brut mit Sortierspiel vorspulen" ${!group.enabled||!group.busy||group.prog>=1?'disabled':''}><svg width="28" height="20" viewBox="0 0 28 20" aria-hidden="true"><path fill="currentColor" d="M2 2v16l11-8zm12 0v16l11-8z"/></svg></button></div>
+   <div style="font-size:13px">Eier zum Brüten</div><div id="hi"></div>
+   <div id="incubatorTimer" style="font-size:12px;max-width:250px;line-height:1.35;margin:6px auto">${timerText}</div>
+   <div style="font-size:12px;max-width:250px;line-height:1.35;margin:6px auto">Vor dem Einschalten auffüllen.<br>Während der Brut, auch bei Pause,<br>keine Eier hinzufügen.<br>Entnommene Eier aus eingeschaltetem Stamm<br>verderben.</div>
+   <div class="mtrack"><div id="hbar" style="width:${group.prog*100}%;height:100%;background:#8fc15f"></div></div>
+   <div style="font-size:13px">Geschlüpfte Küken aus Stamm ${selected+1}</div><div id="ho"></div>`;
+  renderGrid($('hi'),group.inp,5,0,capacity,group.markColor);renderGrid($('ho'),group.out,5);winLists=[group.inp,group.out];
+  $('incubatorToggle').onclick=()=>{
+   if(!group.enabled&&!incubatorEggs(group).length){toast('Lege zuerst Eier in den Stamm.');return}
+   group.enabled=!group.enabled;refresh();
+  };
+  $('incubatorFast').onclick=()=>openIncubatorSortGame(selected);
+  el.querySelectorAll('[data-incubator-group]').forEach(button=>button.onclick=()=>{
+   selected=Number(button.dataset.incubatorGroup);selectedIncubatorGroup=selected;refresh();
+  });
+  el.querySelectorAll('[data-incubator-mark]').forEach(button=>button.onclick=e=>{
+   e.stopPropagation();
+   const markedGroup=incubator.groups[Number(button.dataset.incubatorMark)];
+   openColorMarkMenu(button.parentElement,markedGroup.markColor,color=>{markedGroup.markColor=color});
+  });
+ },()=>{
+  document.body.classList.remove('incubator-open');
+  $('wb').classList.remove('incubator-panel');
+  $('wb').parentElement.classList.remove('incubator-window');
+ });
+};
+const SORT_COLORS=['#b43c3c','#e17d2b','#a67b13','#618c32','#197853','#147f83','#2868aa','#5546a5','#963f91','#b24e68','#74503d','#566574'];
+const SORT_START=[[0,0,1,11],[1,10,9,2],[2,2,4,11],[3,3,3,0],[4,4,4,11],[5,0,8,10],[6,5,10,1],[7,7,7,5],[8,8,10,9],[9,9,11,2],[],[],[6,7,1,8],[6,3,6,5]];
+const shuffleSortItems=items=>{
+ const shuffled=items.slice();
+ for(let i=shuffled.length-1;i>0;i--){const j=randomInteger(0,i);[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]]}
+ return shuffled;
+};
+const openIncubatorSortGame=groupIndex=>{
+ const group=incubator.groups[groupIndex],batch=group.batchEggs;
+ if(!group.enabled||!group.busy||group.prog>=1){toast('Das Sortierspiel ist nur während einer laufenden Brut verfügbar.');return}
+ const colors=shuffleSortItems(SORT_COLORS.map((_,index)=>index));
+ const initialTubes=shuffleSortItems(SORT_START.map(tube=>tube.map(color=>colors[color])));
+ let tubes=initialTubes.map(tube=>tube.slice()),selected=-1,history=[],notice='Wähle ein gefülltes Glas und danach das Zielglas.';
+ const active=()=>group.enabled&&group.busy&&group.prog<1&&group.batchEggs===batch;
+ const solved=()=>tubes.every(tube=>!tube.length||tube.length===4&&tube.every(color=>color===tube[0]));
+ const selectTube=index=>{
+  if(!active()){notice='Die Brut ist inzwischen beendet oder wartet auf freie Kükenplätze.';refresh();return}
+  if(selected<0){
+   if(!tubes[index].length){notice='Wähle zuerst ein gefülltes Glas.';refresh();return}
+   selected=index;notice='Wähle jetzt das Zielglas.';
+  }else if(selected===index){
+   selected=-1;notice='Auswahl aufgehoben.';
+  }else{
+   const source=tubes[selected],target=tubes[index],color=source[source.length-1];
+   if(target.length===4||target.length&&target[target.length-1]!==color){
+    notice='Nur in ein leeres Glas oder auf dieselbe Farbe gießen.';
+   }else{
+    history.push(tubes.map(tube=>tube.slice()));
+    while(source.length&&source[source.length-1]===color&&target.length<4)target.push(source.pop());
+    selected=-1;notice='Wähle ein gefülltes Glas und danach das Zielglas.';
+    if(solved()){
+     group.prog=1;
+     updateIncubator(0);
+     openIncubator(groupIndex);
+     if(group.busy)toast('Sortiert! Der Schlupf wartet auf freie Kükenplätze.');
+     return;
+    }
+   }
+  }
+  refresh();
+  const button=document.querySelector(`[data-sort-tube="${index}"]`);if(button)button.focus({preventScroll:true});
+ };
+ openWin(`Sortierspiel – Stamm ${groupIndex+1}`,el=>{
+  document.body.classList.add('sort-game-open');
+  el.className='sort-game';
+  const isActive=active();
+  el.innerHTML=`<p>Sortiere alle Flüssigkeiten: Jedes volle Glas soll nur eine Farbe enthalten. Die Brut läuft währenddessen weiter.</p><p>Erst ein Quellglas, dann ein leeres Glas oder ein Glas mit gleicher oberster Farbe anklicken.</p>
+   <div class="sort-tubes" id="sortTubes"></div>
+   <p class="sort-status" id="sortStatus" role="status"></p>
+   <div><button class="b" id="sortUndo" ${!isActive||!history.length?'disabled':''}>Rückgängig</button><button class="b" id="sortReset" ${!isActive?'disabled':''}>Neu beginnen</button><button class="b" id="sortBack">Zurück zum Brüter</button></div>`;
+  const grid=el.querySelector('#sortTubes');
+  tubes.forEach((tube,index)=>{
+   const button=document.createElement('button');button.type='button';button.className='sort-tube';button.dataset.sortTube=String(index);
+   button.setAttribute('aria-pressed',String(selected===index));
+   button.setAttribute('aria-label',`Glas ${index+1}: ${tube.length?tube.map(color=>`Farbe ${color+1}`).join(', ')+' von unten nach oben':'leer'}`);
+   button.title=`Glas ${index+1}: ${tube.length?tube.map(color=>color+1).join(', ')+' von unten nach oben':'leer'}`;
+   button.disabled=!isActive;
+   for(let layer=0;layer<4;layer++){
+    const span=document.createElement('span');span.className='sort-layer'+(layer>=tube.length?' empty':'');span.setAttribute('aria-hidden','true');
+    if(layer<tube.length){span.style.backgroundColor=SORT_COLORS[tube[layer]];span.textContent=String(tube[layer]+1)}
+    button.appendChild(span);
+   }
+   button.onclick=()=>selectTube(index);grid.appendChild(button);
+  });
+  el.querySelector('#sortStatus').textContent=isActive?notice:'Die Brut ist inzwischen beendet oder wartet auf freie Kükenplätze.';
+  el.querySelector('#sortUndo').onclick=()=>{if(!active()||!history.length)return;tubes=history.pop();selected=-1;notice='Letzter Zug zurückgenommen.';refresh()};
+  el.querySelector('#sortReset').onclick=()=>{if(!active())return;tubes=initialTubes.map(tube=>tube.slice());history=[];selected=-1;notice='Das Sortierspiel wurde zurückgesetzt.';refresh()};
+  el.querySelector('#sortBack').onclick=()=>openIncubator(groupIndex);
+ },()=>document.body.classList.remove('sort-game-open'));
+};
+const openStorageShelf=()=>openWin('Vorratsregal',el=>{
+ el.className='ord';el.innerHTML='<div style="font-size:13px;margin-bottom:6px">Lager für Eier und alle drei Futtersorten · 20 Plätze</div><div id="shelfGrid"></div>';
+ renderGrid($('shelfGrid'),storageShelf,5);winLists=[storageShelf]});
+const openDonationBin=(bin)=>{
+ let page=0;
+ openWin(bin.name,el=>{
+  ensureDonationCapacity(bin.slots);
+  const pageSize=20,pageCount=Math.max(1,Math.ceil(bin.slots.length/pageSize)),itemCount=bin.slots.filter(Boolean).length;
+  page=Math.min(page,pageCount-1);
+  const accepted=bin===donationBins.eggs?'Überschüssige Eier hier ablegen.':'Wachteln und Küken hier ablegen.';
+  el.className='ord';
+  el.innerHTML=`<div>${accepted}</div><div style="font-size:12px;margin:5px 0">Inhalt: ${itemCount} · Kostenlose Abholung nach einem Spieltag (${formatGameDuration(DONATION_PICKUP_DAYS)}).</div>
+   <button class="b" id="donationPrev" ${page===0?'disabled':''}>Zurück</button>
+   <span>Seite ${page+1}/${pageCount}</span>
+   <button class="b" id="donationNext" ${page===pageCount-1?'disabled':''}>Weiter</button>
+   <div id="donationGrid"></div>`;
+  renderGrid($('donationGrid'),bin.slots,5,page*pageSize,pageSize);winLists=[bin.slots];
+  $('donationPrev').onclick=()=>{page--;refresh()};
+  $('donationNext').onclick=()=>{page++;refresh()};
+ });
+};
+const openTrashBin=()=>openWin('Mülleimer',el=>{
+ document.body.classList.add('trash-open');
+ el.className='ord';
+ el.innerHTML='<div style="font-size:13px">10 Plätze</div><div style="font-size:12px;line-height:1.35;margin:6px 0">Gegenstände sind 10 Sekunden rücknehmbar.<br>Danach werden sie endgültig gelöscht.<br>Lebende Wachteln und Küken werden nicht angenommen; tote Wachteln schon.</div><div id="trashCountdown" style="font-size:12px;margin-bottom:5px"></div><div id="trashGrid"></div>';
+ renderGrid($('trashGrid'),trashBin.inp,5);winLists=[trashBin.inp];
+});
+const openEggCarton=carton=>openWin('Eierkarton',el=>{
+ const count=carton.eggs.filter(Boolean).length;
+ el.className='ord';el.innerHTML=`<div>Eierkarton (${count}/12)</div><div style="font-size:12px;margin:5px 0">Eier hier lagern oder zurück ins Inventar ziehen.</div><div id="cartonEggGrid"></div>`;
+ renderGrid($('cartonEggGrid'),carton.eggs,4);winLists=[carton.eggs];
+});
+function tryPackEggCarton(){
+ if(!shop.eggStation.every(item=>item&&item.type==='egg'&&!isSpoiledEgg(item)))return false;
+ const slot=shop.slots.indexOf(null);
+ if(slot<0)return false;
+ shop.slots[slot]=makeEggCarton(shop.eggStation.slice());
+ shop.eggStation.fill(null);
+ toast('12 Eier wurden zu einem Eierkarton verpackt und in den Hofladen gelegt.');
+ return true;
+}
+const SHOP_SALE_PRICES={eggCarton:EGG_CARTON_PRICE,dogfood:DOGFOOD_PRICE,apple:APPLE_PRICE};
+const SHOP_SALE_NAMES={eggCarton:'einen 12er-Eierkarton',dogfood:'eine Hundefutterdose',apple:'einen Apfel'};
+function chooseShopStock(hasDog=null){
+ const stocked=[];
+ shop.slots.forEach((item,index)=>{if(item&&SHOP_SALE_PRICES[item.type]!==undefined&&(hasDog===null||(item.type==='dogfood')===hasDog))stocked.push({type:item.type,slots:shop.slots,index,item,weight:item.type==='apple'?0.15:1})});
+ if(!stocked.length)return null;
+ const totalWeight=stocked.reduce((total,item)=>total+item.weight,0);
+ let roll=Math.random()*totalWeight,selected=stocked[stocked.length-1];
+ for(const item of stocked){roll-=item.weight;if(roll<0){selected=item;break}}
+ return selected;
+}
+const openShop=()=>openWin('Hofladen',el=>{
+ document.body.classList.add('hofladen-open');
+ el.className='ord';
+ el.innerHTML='<button class="b" id="takeEmptyEggCarton">Leeren Eierkarton nehmen</button><button class="b" id="putEggsInStation">Eier einlegen</button><div class="shop-columns"><section><div style="font-size:13px">Verkaufsinventar · 30 Plätze</div><div id="shopGrid"></div><div id="shopMoney" style="margin:8px 0"></div></section><section><div style="font-size:13px">Eier-Packstation · 12 Plätze</div><div id="eggPackStatus" style="font-size:12px;margin:4px 0"></div><div id="eggPackGrid"></div></section></div><div style="font-size:12px;margin-top:6px">Preise: 12er-Eierpackung 3 € · Dose 5 € · Apfel 2 €. Befruchtete und unbefruchtete Eier werden angenommen; verdorbene Eier und Futter nicht. Kunden kaufen automatisch.</div>';
+ renderGrid($('shopGrid'),shop.slots,6);renderGrid($('eggPackGrid'),shop.eggStation,4);
+ $('shopMoney').textContent='Guthaben: '+euro(player.money);
+ $('eggPackStatus').textContent=shop.eggStation.every(Boolean)&&shop.slots.every(Boolean)?'Packstation voll. Im Verkaufslager muss ein Platz frei werden.':'Nur unverdorbene Eier: 12 Stück ergeben eine 12er-Packung.';
+ $('takeEmptyEggCarton').onclick=()=>{
+  const slot=player.slots.indexOf(null);
+  if(slot<0)return toast('Inventar voll');
+  player.slots[slot]=makeEggCarton();refresh();
+ };
+ $('putEggsInStation').onclick=()=>{
+  let moved=0;
+  for(let i=0;i<player.slots.length;i++){
+   const egg=player.slots[i],slot=shop.eggStation.indexOf(null);
+   if(!egg||egg.type!=='egg'||isSpoiledEgg(egg)||slot<0)continue;
+   shop.eggStation[slot]=egg;player.slots[i]=null;moved++;tryPackEggCarton();
+  }
+  if(!moved)return toast('Keine unverdorbenen Eier im Inventar oder die Packstation ist voll.');
+  refresh();toast(`${moved} Ei${moved===1?'':'er'} aus dem Inventar übernommen.`);
+ };
+ winLists=[shop.eggStation,shop.slots];
+});
+const ORDER_NAMES={quail:'Hennen',chick:'Küken',apple:'Äpfel',rooster:'Hähne',egg:'Bruteier',dogfood:'Dosenfutter'};
+const ORDER_COLOR_NAMES={wildfarbig:'wildfarbig',goldsprenkel:'Goldsprenkel',tenebrosus:'Tenebrosus',falbfee:'Falbfee',perlfee:'Perlfee',graufee:'Graufee'};
+const orderName=order=>{
+ const request=typeof order==='string'?{type:order}:order;
+ let name=ORDER_NAMES[request.type];
+ if(request.requiredColors)name+=` (je 1: ${request.requiredColors.map(color=>ORDER_COLOR_NAMES[color]).join(', ')})`;
+ else if(request.requiredColor)name+=` (${ORDER_COLOR_NAMES[request.requiredColor]})`;
+ if(request.roosterCount)name+=` + ${request.roosterCount} Hahn`;
+ return name;
+};
+const customerOrderItemPrice=item=>{
+ if(item.type==='quail'||item.type==='rooster')return['falbfee','graufee','perlfee','rotkopfFee'].includes(baseQuailColorKey(item))?15:10;
+ if(item.type==='egg')return celadonGenotypeOf(item)==='CC'?1:.5;
+ if(item.type==='chick')return 2;
+ if(item.type==='dogfood')return DOGFOOD_PRICE;
+ if(item.type==='apple')return APPLE_PRICE;
+ return 0;
+};
+const customerOrderColorPrice=color=>['falbfee','graufee','perlfee','rotkopfFee'].includes(color)?15:10;
+const customerOrderPayoutRange=order=>{
+ let min=0,max=0;
+ const add=(low,high,count)=>{min+=low*count;max+=high*count};
+ if(order.type==='quail'){
+  if(order.requiredColors)order.requiredColors.forEach(color=>add(customerOrderColorPrice(color),customerOrderColorPrice(color),1));
+  else if(order.requiredColor)add(customerOrderColorPrice(order.requiredColor),customerOrderColorPrice(order.requiredColor),order.count);
+  else add(10,15,order.count);
+  if(order.roosterCount)add(10,15,order.roosterCount);
+ }else if(order.type==='rooster')add(10,15,order.count);
+ else if(order.type==='egg')add(.5,1,order.count);
+ else{const price=customerOrderItemPrice({type:order.type});add(price,price,order.count)}
+ if(order.requiredColor||order.requiredColors){min*=1.3;max*=1.3}
+ return{min,max};
+};
+const formatCustomerOrderPayout=order=>{
+ const{min,max}=customerOrderPayoutRange(order);
+ return min===max?euro(min):`${euro(min)}–${euro(max)}`;
+};
+const customerOrderPayout=pack=>{
+ const total=pack.slots.reduce((sum,item)=>sum+customerOrderItemPrice(item),0);
+ return total*(pack.order.requiredColor||pack.order.requiredColors?1.3:1);
+};
+function acceptCustomerOrder(id){
+ const orderIndex=customerOrders.findIndex(o=>o&&o.id===id),boxIndex=packingBoxes.indexOf(null);
+ if(orderIndex<0)return;
+ if(boxIndex<0)return toast('Alle Auftragskartons sind belegt');
+ const order=customerOrders[orderIndex];customerOrders[orderIndex]=null;
+ const pack={order,slots:mkSlots(customerOrderItemCount(order)),status:'packing'};
+ packingBoxes[boxIndex]=pack;ACCEPT.set(pack.slots,order.type==='quail'&&order.roosterCount?['quail','rooster']:[order.type]);
+ toast(`Auftrag angenommen: ${order.count} ${orderName(order)}`);
+}
+function rejectPackingOrder(pack,index){
+ if(pack.status!=='packing')return toast('Der Auftrag wartet bereits auf Abholung.');
+ const items=pack.slots.filter(Boolean),freeSlots=player.slots.filter(item=>!item).length;
+ if(freeSlots<items.length)return toast('Nicht genug freie Plätze im Spielerinventar. Bitte erst Platz schaffen.');
+ items.forEach(item=>{player.slots[player.slots.indexOf(null)]=item});
+ ACCEPT.delete(pack.slots);packingBoxes[index]=null;
+ closeWin();winLists=[];
+ toast(`Auftrag abgelehnt. ${items.length} ${items.length===1?'Gegenstand wurde':'Gegenstände wurden'} zurück ins Spielerinventar gelegt.`);
+ refresh();
+}
+function completePackingBox(pack){
+ if(pack.status!=='packing'||!pack.slots.every(item=>item&&customerOrderAcceptsItem(pack.order,item,pack)))return;
+ pack.status='ready';shipments.push(pack);toast('Bestellung verpackt. Der LKW kommt zur Abholung.');
+ if(truck.state==='wait0'){orders.unshift(truck.load);truck.load=0}
+ if(truck.state==='idle'||truck.state==='wait0'){truck.x=-260;truck.state='pickupIn'}
+}
+const openOrderBoard=()=>openWin('Schwarzes Brett',el=>{
+ const offers=customerOrders.map((order,index)=>order
+  ?`<div class="customer-order-slot"><span class="details">Platz ${index+1}: ${order.count} ${orderName(order)} <small>· Vergütung: ${formatCustomerOrderPayout(order)}</small></span><button class="b" data-order="${order.id}">Annehmen</button></div>`
+  :`<div class="customer-order-slot"><span>Platz ${index+1}: frei</span></div>`).join('');
+ const active=packingBoxes.map((pack,i)=>pack?`<div>Karton ${i+1}: ${pack.slots.filter(Boolean).length}/${customerOrderItemCount(pack.order)} Artikel · ${pack.order.count} ${orderName(pack.order)}${pack.status==='ready'?' – wartet auf LKW':''}</div>`:`<div>Karton ${i+1}: frei</div>`).join('');
+ el.className='ord';el.innerHTML='<div>Kundenanfragen (nicht angenommene Anfragen verfallen nach 7 Spieltagen)</div>'+offers+'<hr><div>Auftragskartons</div>'+active;
+ el.querySelectorAll('[data-order]').forEach(b=>b.onclick=()=>{acceptCustomerOrder(+b.dataset.order);refresh()});
+});
+const openPackingBox=(pack,index)=>openWin(`Auftragskarton ${index+1}`,el=>{
+ const count=pack.slots.filter(Boolean).length;
+ el.className='ord';el.innerHTML=`<div>${count}/${customerOrderItemCount(pack.order)} Artikel · ${pack.order.count} ${orderName(pack.order)}</div><div id="pb"></div><div style="font-size:12px">${pack.status==='ready'?'Voll – wartet auf Abholung':'Ziehe die bestellten Waren aus deinem Inventar hier hinein.'}</div>${pack.status==='packing'?'<button class="b" data-reject-order>Auftrag ablehnen</button>':''}`;
+ renderGrid($('pb'),pack.slots,5);winLists=[pack.slots];
+ const rejectButton=el.querySelector('[data-reject-order]');
+ if(rejectButton)rejectButton.onclick=()=>rejectPackingOrder(pack,index);
+});
+function openDeliveryCarton(carton,index){
+ let page=0;
+ openWin(`Lieferkarton ${index+1}`,el=>{
+  const pageCount=Math.ceil(carton.slots.length/DELIVERY_PAGE_SIZE);
+  const itemCount=carton.slots.filter(Boolean).length;
+  page=Math.min(page,pageCount-1);
+  el.className='ord';
+  el.innerHTML=`<div>${itemCount} Artikel · Seite ${page+1}/${pageCount}</div>
+   <div style="font-size:12px;margin:4px 0">50 Plätze pro Seite</div>
+   <button class="b" id="deliveryPrev" ${page===0?'disabled':''}>Zurück</button>
+   <button class="b" id="deliveryNext" ${page===pageCount-1?'disabled':''}>Weiter</button>
+   <div id="deliveryGrid"></div>`;
+  renderGrid($('deliveryGrid'),carton.slots,5,page*DELIVERY_PAGE_SIZE,DELIVERY_PAGE_SIZE);
+  winLists=[carton.slots];
+  $('deliveryPrev').onclick=()=>{page--;refresh()};
+  $('deliveryNext').onclick=()=>{page++;refresh()};
+ },()=>{
+  if(carton.slots.every(slot=>!slot))cartons=cartons.filter(item=>item!==carton);
+ });
+}
+const SHOP_PRODUCTS=[
+ {type:'silverQuail',group:'Falbfee',name:'Wachtelhenne (Falbfee)',price:10,shipping:50},
+ {type:'silverRooster',group:'Falbfee',name:'Wachtelhahn (Falbfee)',price:5,shipping:50},
+ {type:'silverEgg',group:'Falbfee',name:'Brutei (Falbfee)',price:1.5,shipping:20},
+ {type:'goldQuail',group:'Goldsprenkel',name:'Wachtelhenne (goldsprenkel)',price:10,shipping:50},
+ {type:'goldRooster',group:'Goldsprenkel',name:'Wachtelhahn (goldsprenkel)',price:5,shipping:50},
+ {type:'goldEgg',group:'Goldsprenkel',name:'Brutei (goldsprenkel)',price:1.5,shipping:20},
+ {type:'tenebrosusQuail',group:'Tenebrosus-Schecken',name:'Wachtelhenne (Tenebrosus-Schecke)',price:10,shipping:50},
+ {type:'tenebrosusRooster',group:'Tenebrosus-Schecken',name:'Wachtelhahn (Tenebrosus-Schecke)',price:5,shipping:50},
+ {type:'tenebrosusEgg',group:'Tenebrosus-Schecken',name:'Brutei (Tenebrosus-Schecke)',price:1.5,shipping:20},
+ {type:'quail',group:'Wildfarbig',name:'Wachtelhenne',price:10,shipping:50},
+ {type:'rooster',group:'Wildfarbig',name:'Wachtelhahn',price:5,shipping:50},
+ {type:'egg',group:'Wildfarbig',name:'Brutei',price:1.5,shipping:20},
+ {type:'feed',group:'Futter',name:'Wachtelfutter',price:8,shipping:10},
+ {type:'premiumFeed',group:'Futter',name:'Premium-Wachtelfutter',price:12,shipping:10},
+ {type:'chickFeed',group:'Futter',name:'Kükenfutter',price:9,shipping:10}
+];
+const computerCart=Object.fromEntries(SHOP_PRODUCTS.map(product=>[product.type,0]));
+const MAX_ORDER_ITEMS=80;
+const euro=value=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(value);
+const orderedRotkopfGenotype=type=>
+ ['quail','rooster','egg'].includes(type)?randomRotkopfGenotype(.2):
+ ['tenebrosusQuail','tenebrosusRooster','tenebrosusEgg'].includes(type)?randomRotkopfGenotype(.1):
+ ['goldQuail','goldRooster','goldEgg'].includes(type)?randomRotkopfGenotype(.5):'RR';
+const makeOrderedItem=type=>{
+ if(type==='quail')return newQuail('ss','gg',randomOrderedCeladonGenotype(),'tt',orderedRotkopfGenotype(type));
+ if(type==='rooster')return newRooster('ss','gg',randomOrderedCeladonGenotype(),'tt',orderedRotkopfGenotype(type));
+ if(type==='silverQuail')return newQuail(randomSilverGenotype(),'gg',randomOrderedCeladonGenotype());
+ if(type==='silverRooster')return newRooster(randomSilverGenotype(),'gg',randomOrderedCeladonGenotype());
+ if(type==='goldQuail')return newQuail('ss',randomGoldGenotype(),randomOrderedCeladonGenotype(),'tt',orderedRotkopfGenotype(type));
+ if(type==='goldRooster')return newRooster('ss',randomGoldGenotype(),randomOrderedCeladonGenotype(),'tt',orderedRotkopfGenotype(type));
+ if(type==='tenebrosusQuail')return newQuail('ss','gg',randomOrderedCeladonGenotype(),randomTenebrosusGenotype(),orderedRotkopfGenotype(type),randomScheckungGenotype());
+ if(type==='tenebrosusRooster')return newRooster('ss','gg',randomOrderedCeladonGenotype(),randomTenebrosusGenotype(),orderedRotkopfGenotype(type),randomScheckungGenotype());
+ if(['egg','silverEgg','goldEgg','tenebrosusEgg'].includes(type))return{
+  type:'egg',
+  genotype:type==='silverEgg'?randomSilverGenotype():'ss',
+  goldGenotype:type==='goldEgg'?randomGoldGenotype():'gg',
+  tenebrosusGenotype:type==='tenebrosusEgg'?randomTenebrosusGenotype():'tt',
+  rotkopfGenotype:orderedRotkopfGenotype(type),
+  scheckungGenotype:type==='tenebrosusEgg'?randomScheckungGenotype():'pp',
+  orderedBrown:Math.random()<.25,
+  fertilized:true,
+  celadonGenotype:'cc',
+  embryoCeladonGenotype:randomOrderedCeladonGenotype(),
+  id:++uid
+ };
+ if(['feed','premiumFeed','chickFeed'].includes(type))
+  return{type,id:++uid,amt:type==='premiumFeed'?200:100};
+ throw new Error(`Unbekannte Shop-Ware: ${type}`);
+};
+function cartShipping(){
+ return SHOP_PRODUCTS.reduce((fee,product)=>computerCart[product.type]>0?Math.max(fee,product.shipping):fee,0);
+}
+function openOrder(){
+ openWin('Wachtelhof-Onlineshop',el=>{
+  const itemCount=Object.values(computerCart).reduce((sum,count)=>sum+count,0);
+  const subtotal=SHOP_PRODUCTS.reduce((sum,product)=>sum+product.price*computerCart[product.type],0);
+  const shipping=cartShipping();
+  let currentGroup='';
+  const productRows=SHOP_PRODUCTS.map(product=>{
+   const groupName=['Falbfee','Goldsprenkel','Tenebrosus-Schecken'].includes(product.group)?`${product.group} bestellen`:product.group;
+   const heading=product.group===currentGroup?'':`<h3 class="shop-group">${groupName}</h3>`;
+   currentGroup=product.group;
+   return `${heading}<div class="shop-line">
+    <div><b>${product.name}</b><small>${euro(product.price)} pro Stück</small></div>
+    <div class="shop-qty"><button class="b" data-product="${product.type}" data-change="-1" aria-label="${product.name} ${product.group} entfernen" ${computerCart[product.type]===0?'disabled':''}>−</button>
+    <span>${computerCart[product.type]}</span>
+    <button class="b" data-product="${product.type}" data-change="1" aria-label="${product.name} ${product.group} hinzufügen" ${computerCart[product.type]>=50||itemCount>=MAX_ORDER_ITEMS?'disabled':''}>+</button></div>
+   </div>`;
+  }).join('');
+  el.className='ord';
+  el.innerHTML=`<div id="computerBalance" style="font-size:14px;font-weight:bold;margin:0 0 8px">Spielerkonto: ${euro(player.money)}</div>
+  <div style="font-size:12px;margin:0 0 6px">Mit + in den Warenkorb legen, anschließend „Bestellen“ wählen. Lieferung in ${DELIVERY_DAYS} Spieltagen (${formatGameDuration(DELIVERY_DAYS)}).</div>
+  <div class="shop-products">${productRows}</div>
+  <div style="text-align:left;font-size:13px;margin-top:10px">Versand: ${itemCount?euro(shipping):'—'}</div>
+  <div style="text-align:left;font-size:11px">Es gilt der höchste Versandtarif; alles kommt gemeinsam mit dem LKW.</div>
+  <div style="text-align:left;font-size:13px">Warenwert: ${euro(subtotal)}</div>
+  <div style="text-align:left;font-size:16px;margin:4px 0"><b>Gesamt: ${euro(subtotal+shipping)}</b></div>
+  <button class="b" id="checkout" ${itemCount===0?'disabled':''}>Bestellen${itemCount?` (${itemCount})`:''}</button>`;
+  el.querySelectorAll('[data-product]').forEach(button=>button.onclick=()=>{
+   const type=button.dataset.product,change=Number(button.dataset.change);
+   const next=computerCart[type]+change,currentCount=Object.values(computerCart).reduce((sum,count)=>sum+count,0);
+   if(next<0||next>50||(change>0&&currentCount>=MAX_ORDER_ITEMS))return;
+   computerCart[type]=next;refresh();
+  });
+  el.querySelector('#checkout').onclick=()=>{
+   const items=SHOP_PRODUCTS.filter(product=>computerCart[product.type]>0)
+    .map(product=>({type:product.type,count:computerCart[product.type]}));
+   if(!items.length)return;
+   const currentSubtotal=SHOP_PRODUCTS.reduce((sum,product)=>sum+product.price*computerCart[product.type],0);
+   const currentTotal=currentSubtotal+cartShipping();
+   if(player.money<currentTotal)return toast(`Guthaben reicht nicht. Es fehlen ${euro(currentTotal-player.money)}.`);
+   player.money-=currentTotal;
+   orders.push({items,deliverAtGameDay:gameDays+DELIVERY_DAYS});
+   SHOP_PRODUCTS.forEach(product=>computerCart[product.type]=0);
+   toast(`Bestellung über ${euro(currentTotal)} bestätigt. Alles kommt gemeinsam mit dem LKW.`);
+   closeWin();
+  };
+ });
+ document.body.classList.add('shop-open');
+}
+
+/* ---------- Eingabe ---------- */
+const keys={};addEventListener('keydown',e=>{if(editingText(e.target))return;keys[e.key.toLowerCase()]=1;if(e.key.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+addEventListener('focusin',e=>{if(editingText(e.target))Object.keys(keys).forEach(key=>keys[key]=0)});
+const mobileMovement={left:false,right:false,up:false,down:false};
+function releaseMobileMovement(){Object.keys(mobileMovement).forEach(key=>mobileMovement[key]=false)}
+document.querySelectorAll('[data-move]').forEach(button=>{
+ const direction=button.dataset.move;
+ button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);mobileMovement[direction]=true});
+ const release=()=>{mobileMovement[direction]=false};
+ button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);button.addEventListener('lostpointercapture',release);
+});
+addEventListener('blur',releaseMobileMovement);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseMobileMovement()});
+$('mobileZoom').onclick=()=>{
+ const zoomed=$('sceneViewport').classList.toggle('zoomed');
+ $('mobileZoom').setAttribute('aria-pressed',String(zoomed));$('mobileZoom').textContent=zoomed?'Ansicht −':'Ansicht +';
+ cv.style.touchAction=zoomed?'pan-x pan-y':'none';
+};
+/* Maussteuerung: Spieler anklicken und ziehen (auch per Touch). Er läuft dem Zeiger mit Laufanimation hinterher. */
+let drag2=null,lastScene='out',justDragged=false;
+const toW=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*H/r.height]};
+const onPlayer=(x,y)=>Math.abs(x-player.x)<=18&&y>=player.y-PLAYER_HEIGHT&&y<=player.y+6;
+const clampT=(x,y)=>[Math.max(10,Math.min(cv.width-10,x)),Math.max(scene==='out'?340:scene==='cellar'?150:300,Math.min(H-20,y))];
+cv.style.touchAction='none';
+cv.addEventListener('pointerdown',e=>{const[x,y]=toW(e);
+ if(!appleAt(x,y)&&onPlayer(x,y)){drag2={ox:player.x-x,oy:player.y-y,tx:player.x,ty:player.y,moved:false};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'}});
+cv.addEventListener('pointermove',e=>{
+ const[x,y]=toW(e);
+ if(drag2){const[tx,ty]=clampT(x+drag2.ox,y+drag2.oy);drag2.tx=tx;drag2.ty=ty;drag2.moved=true}
+ else{
+  const pointerTarget=appleAt(x,y)||(scene==='out'&&(inR(x,y,outsideGateR)||inR(x,y,wormMachineR)||inR(x,y,trashCanR)||Object.values(donationBins).some(bin=>inR(x,y,donationBinR(bin)))))||(scene==='in'&&(inR(x,y,insideGateR)||inR(x,y,cellarHatchR)||inR(x,y,assessmentTableR)||boxes.some((_,i)=>inR(x,y,boxInfoR(i)))))||(scene==='cellar'&&inR(x,y,cellarExitR));
+  cv.style.cursor=pointerTarget?'pointer':onPlayer(x,y)?'grab':'default';
+ }
+});
+const endDrag=()=>{if(drag2){justDragged=drag2.moved;drag2=null;cv.style.cursor='default';setTimeout(()=>justDragged=false,50)}};
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+const inR=(x,y,r)=>x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3];
+const outsideGateR=[570,178,158,162],insideGateR=[0,300,26,130];
+const cellarHatchR=[290,430,92,55],cellarExitR=[30,100,100,140].map(value=>value*CELLAR_SCALE);
+const computerR=[60,225,60,110],shopR=[125,175,155,160],trashCanR=[285,270,72,72],dogMachineR=[395,245,130,95],wormMachineR=[330,224,60,42],cartonR=(k,i)=>[430+i*52,385,46,40],boxR=i=>i<4?[30+i*150,60,140,190]:i<6?[630,60+(i-4)*98,140,92]:i<9?[180+(i-6)*150,500,140,190]:[630,500+(i-9)*98,140,92],assessmentTableR=[30,500,140,190],boxInfoR=i=>{const[x,y,w]=boxR(i);return[x+w-42,y+32,36,25]},donationBinR=bin=>bin===donationBins.eggs?[250,403,94,42]:[350,403,94,42],boardR=[30,278,112,75],packingR=i=>[165+i*120,345,82,70],incubatorR=[700,300,82,100],shelfR=[525,275,135,145];
+const donationPickupDelaySeconds=bin=>{
+ const target=donationBinR(bin)[0]+donationBinR(bin)[2]/2;
+ const approachAndPickupSeconds=(target+75)/75+.9;
+ return Math.max(0,DONATION_PICKUP_DAYS*GAME_DAY_SECONDS-approachAndPickupSeconds);
+};
+cv.addEventListener('click',e=>{
+ if(justDragged){justDragged=false;return}   // nach dem Ziehen keinen Klick auf Objekte auslösen
+ const [x,y]=toW(e);
+ if(scene==='out'){
+  if(inR(x,y,outsideGateR)&&!inR(x,y,machineR)){switchScene('in');player.x=60;player.y=390;closeWin();toast('In der Scheune');return}
+  if(inR(x,y,computerR))return openOrder();
+  if(inR(x,y,shopR))return openShop();
+  if(inR(x,y,dogMachineR))return openDogMachine();
+  if(inR(x,y,wormMachineR))return openWormMachine();
+  if(inR(x,y,machineR))return openMachine();
+  if(inR(x,y,trashCanR))return openTrashBin();
+  for(const bin of Object.values(donationBins))if(inR(x,y,donationBinR(bin)))return openDonationBin(bin);
+  cartons.forEach((k,i)=>{if(inR(x,y,cartonR(k,i)))openDeliveryCarton(k,i)});
+ }else if(scene==='in'){
+  if(inR(x,y,insideGateR)){switchScene('out');player.x=680;player.y=375;closeWin();toast('Draußen');return}
+  if(inR(x,y,cellarHatchR)){switchScene('cellar');player.x=100;player.y=200;closeWin();toast('Im Keller');return}
+  if(inR(x,y,boardR))return openOrderBoard();
+  if(inR(x,y,incubatorR))return openIncubator();
+  if(inR(x,y,assessmentTableR))return openAssessmentTable();
+  for(let i=0;i<packingBoxes.length;i++)if(inR(x,y,packingR(i))){
+   if(!packingBoxes[i])return toast('Nimm zuerst einen Auftrag am schwarzen Brett an');
+   return openPackingBox(packingBoxes[i],i);
+  }
+  if(inR(x,y,shelfR))return openStorageShelf();
+  for(let i=0;i<boxes.length;i++)if(inR(x,y,boxInfoR(i)))return openBoxNotes(boxes[i]);
+  boxes.forEach((b,i)=>{if(inR(x,y,boxR(i))){
+   openContainer(b,b.nursery?`${b.name} (Kükenaufzucht)`:b.name);
+  }});
+ }else if(scene==='cellar'&&inR(x,y,cellarExitR)){
+  switchScene('in');player.x=336;player.y=490;closeWin();toast('In der Scheune');
+ }
+});
+
+/* ---------- Welt-Logik ---------- */
+function updatePlayerDirection(dx,dy){
+ if(Math.abs(dx)>=Math.abs(dy))player.direction=dx>0?'right':'left';
+ else player.direction=dy>0?'down':'up';
+}
+function update(dt){
+ t+=dt;
+ gameDays+=dt/GAME_DAY_SECONDS;updateGameClock();updateCustomerOrders();
+ let dx=(keys.d||keys.arrowright||mobileMovement.right?1:0)-(keys.a||keys.arrowleft||mobileMovement.left?1:0),dy=(keys.s||keys.arrowdown||mobileMovement.down?1:0)-(keys.w||keys.arrowup||mobileMovement.up?1:0);
+ player.moving=!!(dx||dy);
+ if(player.moving){const l=Math.hypot(dx,dy);player.x+=dx/l*150*dt;player.y+=dy/l*110*dt;updatePlayerDirection(dx,dy)}
+ if(scene!==lastScene){lastScene=scene;drag2=null}   // Ziehen endet beim Szenenwechsel
+ if(drag2){const ddx=drag2.tx-player.x,ddy=drag2.ty-player.y,d=Math.hypot(ddx,ddy);
+  if(d>2){const st=Math.min(d,420*dt);player.x+=ddx/d*st;player.y+=ddy/d*st;player.moving=true;updatePlayerDirection(ddx,ddy)}}
+ player.x=Math.max(10,Math.min(cv.width-10,player.x));
+ if(scene==='out'){
+  player.y=Math.max(340,Math.min(430,player.y));
+  if(player.x>=outsideGateR[0]&&player.x<=outsideGateR[0]+outsideGateR[2]&&player.y<=345){switchScene('in');player.x=60;player.y=390;closeWin();toast('In der Scheune')}
+ }else if(scene==='in'){
+  player.y=Math.max(300,Math.min(H-20,player.y));
+  if(player.x<=12){switchScene('out');player.x=680;player.y=375;closeWin()}
+ }else{
+  player.y=Math.max(150,Math.min(H-20,player.y));
+ }
+ updateTruck(dt);
+}
+function startPickupTrip(){
+ const T=truck,pack=shipments[0],i=pack?packingBoxes.indexOf(pack):-1;
+ T.pack=pack||null;
+ if(i<0){T.pack=null;T.timer=0;T.state='pickupDepart';return}
+ const r=packingR(i);T.targetX=r[0]+r[2]/2;T.driverX=30;T.carrying=false;T.state='pickupToBox';
+}
+function updateTruck(dt){
+ const T=truck;
+ if(T.state==='idle'&&shipments.length){T.pack=shipments[0];T.x=-260;T.pickupCount=0;T.state='pickupIn'}
+ else if(T.state==='idle'&&orders.length){
+  T.load=orders.shift();
+  T.timer=Math.max(0,(T.load.deliverAtGameDay-gameDays)*GAME_DAY_SECONDS-(450/170+1.2));
+  T.state='wait0';
+ }
+ else if(T.state==='wait0'){T.timer-=dt;if(T.timer<=0){T.x=-260;T.state='in'}}
+ else if(T.state==='in'){T.x+=170*dt;if(T.x>=190){T.x=190;T.state='unload';T.timer=1.2;toast('Der LKW ist da!')}}
+ else if(T.state==='unload'){T.timer-=dt;if(T.timer<=0){
+  if(cartons.length>=8){
+   orders.unshift(T.load);T.load=0;toast('Der LKW wartet, bis ein Lieferkarton frei ist.');T.state='out';return;
+  }
+  const delivered=[];
+  T.load.items.forEach(line=>{for(let i=0;i<line.count;i++){
+   delivered.push(makeOrderedItem(line.type));
+  }});
+  const slots=mkSlots(Math.max(DELIVERY_PAGE_SIZE,Math.ceil(delivered.length/DELIVERY_PAGE_SIZE)*DELIVERY_PAGE_SIZE));
+  delivered.forEach((item,index)=>slots[index]=item);
+  cartons.push({slots});
+  T.load=0;toast('Deine Bestellung ist da. Alles wurde zusammen geliefert. Klicke die Kartons an.');T.state='out'}}
+ else if(T.state==='pickupIn'){T.x+=170*dt;if(T.x>=390){
+  T.x=390;startPickupTrip();toast('Der LKW hält vor der Scheune. Der Fahrer holt die Auftragskartons einzeln.')
+ }}
+ else if(T.state==='pickupToBox'){
+  const d=T.targetX-T.driverX,step=125*dt;
+  if(Math.abs(d)<=step){T.driverX=T.targetX;T.timer=.55;T.state='pickupGrab'}
+  else T.driverX+=Math.sign(d)*step
+ }
+ else if(T.state==='pickupGrab'){T.timer-=dt;if(T.timer<=0){T.carrying=true;T.state='pickupReturn'}}
+ else if(T.state==='pickupReturn'){
+  const d=30-T.driverX,step=125*dt;
+  if(Math.abs(d)<=step){T.driverX=30;T.timer=.55;T.state='pickupLoad'}
+  else T.driverX+=Math.sign(d)*step
+ }
+ else if(T.state==='pickupLoad'){T.timer-=dt;if(T.timer<=0){
+  const pack=T.pack,queued=shipments.indexOf(pack),i=packingBoxes.indexOf(pack);
+  if(pack&&pack.slots.some(item=>item&&item.type==='deadQuail')){
+   pack.status='packing';if(queued>=0)shipments.splice(queued,1);
+   T.pack=null;T.carrying=false;T.timer=.45;T.state='pickupDepart';
+   toast('Eine Wachtel im Auftragskarton ist gestorben. Bitte ersetze sie.');
+   return;
+  }
+  if(queued>=0)shipments.splice(queued,1);
+  if(i>=0)packingBoxes[i]=null;
+  if(pack)ACCEPT.delete(pack.slots);
+  if(pack){const payout=customerOrderPayout(pack);player.money+=payout;T.pickupCount++;toast(`Auftrag erledigt: ${pack.order.count} ${orderName(pack.order)} im LKW verladen (+${euro(payout)}).`)}
+  T.pack=null;T.carrying=false;
+  if(shipments.length)startPickupTrip();
+  else{T.timer=.45;T.state='pickupDepart'}
+ }}
+ else if(T.state==='pickupDepart'){T.timer-=dt;if(T.timer<=0){T.x+=220*dt;if(T.x>820){T.x=-260;T.pickupCount=0;T.state='idle'}}}
+ else if(T.state==='out'){T.x-=190*dt;if(T.x<-260)T.state='idle'}
+}
+
+/* ---------- Zeichnen ---------- */
+function drawPlayer(){
+ if(!player.character)return;
+ const p=player,sprite=playerSprites[p.character],bob=p.moving?Math.abs(Math.sin(t*12))*-2:Math.sin(t*2)*.5;
+ const [sx,sy,sw,sh]=playerDirectionCrops[p.direction]||sprite.crop,height=PLAYER_HEIGHT,width=height*sw/sh,wobble=p.moving?Math.sin(t*12)*.035:Math.sin(t*2)*.012;
+ c.save();c.translate(p.x,p.y+bob);c.rotate(wobble);
+ c.fillStyle='#0004';c.beginPath();c.ellipse(0,0,13,4,0,0,7);c.fill();
+ c.drawImage(sprite.image,sx,sy,sw,sh,-width/2,-height,width,height);
+ c.restore();
+}
+/* Pixel-Textur: kleine Farbtupfer für den handgemalten Look (deterministisch, flackert nicht) */
+function tex(r,cols,n,seed){let s=seed*9301+49297;const rnd=()=>(s=(s*9301+49297)%233280)/233280;
+ for(let i=0;i<n;i++){c.fillStyle=cols[i%cols.length];c.fillRect(r[0]+rnd()*r[2],r[1]+rnd()*r[3],2+rnd()*3,2)}}
+function tuft(x,y,sz){c.strokeStyle='#4f8f3c';c.lineWidth=1.6;for(let k=-2;k<=2;k++){c.beginPath();c.moveTo(x+k*2,y);c.lineTo(x+k*4,y-sz+Math.abs(k)*2);c.stroke()}}
+function landTexture(){
+ tex([0,240,W,110],['#6fa84c','#8fc15f','#4f8f3c','#a3cf6c'],420,1);tex([0,350,W,50],['#b79f6a','#d8c58e','#9a8456'],160,2);
+ [[40,300],[170,270],[300,320],[470,290],[600,350],[740,345],[250,380],[380,395],[90,390]].forEach(p=>tuft(p[0],p[1],8));
+ c.fillStyle='#8e8c86';[[220,365],[540,372],[710,390]].forEach(p=>{c.beginPath();c.ellipse(p[0],p[1],6,3.5,0,0,7);c.fill()})}
+/* Bäume nach Referenzbild: dünner graugrüner Stamm mit dunkler Kontur, mehrere Laubbüschel mit gezackter Kante,
+   dunkelbraune Unterseite, olivgrüne Krone mit Sprenkeln. Einmal in ein Offscreen-Canvas gezeichnet (Cache). */
+function blob(g,cx,cy,rx,ry,top,hi,seed){
+ let s=seed*7919+13;const rnd=()=>(s=(s*9301+49297)%233280)/233280;
+ const ring=(rx2,ry2,dy,col,n,r)=>{g.fillStyle=col;for(let i=0;i<n;i++){const a=i/n*6.283;g.beginPath();g.arc(cx+Math.cos(a)*rx2,cy+dy+Math.sin(a)*ry2,r*(.8+rnd()*.5),0,7);g.fill()}g.beginPath();g.ellipse(cx,cy+dy,rx2,ry2,0,0,7);g.fill()};
+ ring(rx+3,ry+3,0,'#3f2520',26,9);ring(rx,ry,0,'#5a3329',26,8);ring(rx*.92,ry*.62,-ry*.22,top,22,8);
+ for(let i=0;i<46;i++){const a=rnd()*6.283,d=Math.sqrt(rnd());g.fillStyle=i%3?'#43261f':hi;g.beginPath();
+  g.ellipse(cx+Math.cos(a)*d*rx*.85,cy-ry*.22+Math.sin(a)*d*ry*.55,3.2,2,rnd()*3,0,7);g.fill()}
+}
+function drawTree(g,x,y,s){
+ g.save();g.translate(x,y);g.scale(s,s);
+ g.fillStyle='rgba(0,0,0,.2)';g.beginPath();g.ellipse(0,0,34,8,0,0,7);g.fill();
+ g.lineCap='round';g.strokeStyle='#43261f';
+ [[0,-170,-38,-285,9],[0,-175,30,-262,7],[0,-150,-55,-215,6]].forEach(b=>{g.lineWidth=b[4];g.beginPath();g.moveTo(b[0],b[1]);g.lineTo(b[2],b[3]);g.stroke()});
+ g.beginPath();g.moveTo(-9,0);g.lineTo(-5,-120);g.lineTo(-4,-185);g.lineTo(5,-185);g.lineTo(8,-120);g.lineTo(11,0);g.closePath();
+ g.fillStyle='#9a9a72';g.fill();g.lineWidth=4;g.stroke();
+ g.strokeStyle='#c2c297';g.lineWidth=2;g.beginPath();g.moveTo(-1,-6);g.lineTo(0,-170);g.stroke();
+ blob(g,-40,-335,100,45,'#6b8f45','#9bb866',1);blob(g,55,-275,48,36,'#6b8f45','#9bb866',2);
+ blob(g,-60,-225,45,32,'#7a9a48','#a5c070',3);blob(g,-5,-205,92,55,'#4f7a5a','#7fa68a',4);
+ g.restore();
+}
+/* Apfelernte: Äpfel hängen an den Bäumen und wachsen nach. Anklicken oder Ziehen pflückt einen Apfel.
+   Ziehen auf das Inventar legt ihn dort ab, ein Klick lässt ihn zu Boden fallen (vom Boden aufhebbar). */
+const TREES=[[110,238,.36],[260,240,.38],[390,236,.34],[475,240,.37],[45,268,.5],[185,272,.52],[330,270,.48],[440,274,.5]]; // x, Fußpunkt y, Maßstab
+const APPLE_OFF=[[-85,-330],[-30,-352],[10,-325],[58,-282],[-70,-232],[-15,-205],[30,-225]];
+const apples=[];let ground=[],carry=null;
+TREES.forEach(([x,y,s])=>APPLE_OFF.forEach(([ox,oy])=>apples.push({x:x+ox*s,y:y+oy*s,base:y,r:4+6*s,on:true,t:0})));
+const ghost=document.createElement('img');ghost.src=appleIcon;
+ghost.style.cssText='position:fixed;width:40px;height:40px;pointer-events:none;z-index:20;display:none;transform:translate(-50%,-50%)';document.body.appendChild(ghost);
+function appleAt(x,y){
+ if(scene!=='out')return null;
+ for(const g of ground)if(Math.hypot(x-g.x,y-g.y)<12)return{g};
+ for(const a of apples)if(a.on&&Math.hypot(x-a.x,y-a.y)<a.r+5)return{a};
+ return null}
+cv.addEventListener('pointerdown',e=>{const[x,y]=toW(e),h=appleAt(x,y);if(!h)return;
+ if(mobileTouch()&&e.pointerType==='touch'){
+  justDragged=true;setTimeout(()=>justDragged=false,250);
+  const i=player.slots.indexOf(null);
+  if(i<0){toast('Inventar voll');return}
+  if(h.g)ground.splice(ground.indexOf(h.g),1);else{h.a.on=false;h.a.t=45}
+  player.slots[i]={type:'apple',id:++uid};refresh();return;
+ }
+ if(h.g){ground.splice(ground.indexOf(h.g),1);carry={x:h.g.x,y:h.g.y,gy:h.g.gy}}
+ else{h.a.on=false;h.a.t=45;carry={x:h.a.x,y:h.a.y,gy:h.a.base+12+Math.random()*18}}
+ carry.moved=false;cv.setPointerCapture(e.pointerId);ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';ghost.style.display='block'});
+cv.addEventListener('pointermove',e=>{if(!carry)return;carry.moved=true;ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px'});
+function endCarry(e){
+ if(!carry)return;ghost.style.display='none';
+ const el=document.elementFromPoint(e.clientX,e.clientY),slot=el&&el.closest('.slot');let placed=false;
+ if(el&&el.closest('#inv')){
+  let i=slot?[...$('pgrid').children].indexOf(slot):-1;if(i<0||player.slots[i])i=player.slots.indexOf(null);
+  if(i>=0){player.slots[i]={type:'apple',id:++uid};placed=true;refresh()}else toast('Inventar voll')}
+ if(!placed){
+  if(carry.moved){const[x,y]=toW(e);ground.push({x:Math.max(10,Math.min(W-10,x)),y:Math.max(0,y),gy:Math.max(255,Math.min(440,y)),vy:0})}
+  else ground.push({x:carry.x,y:carry.y,gy:carry.gy,vy:0})}
+ carry=null;justDragged=true;setTimeout(()=>justDragged=false,50)}
+cv.addEventListener('pointerup',endCarry);cv.addEventListener('pointercancel',endCarry);
+function updateApples(dt){
+ apples.forEach(a=>{if(!a.on&&(a.t-=dt)<=0)a.on=true});
+ ground.forEach(g=>{if(g.y<g.gy){g.vy+=500*dt;g.y=Math.min(g.gy,g.y+g.vy*dt)}})}
+/* Futtermühle verarbeitet das gewählte Rezept in 6 s. Boxen: jede Wachtel frisst 0,15 Futtereinheiten pro Sekunde (Sack = 100). */
+const machineR=[535,255,80,85];
+function updateMachine(dt){
+ const m=machine,open=()=>current&&current.title==='Futtermühle'&&!drag;
+ if(!m.busy){
+  const recipe=FEED_RECIPES[m.recipe],ingredientSlots=recipe.ingredients.map(type=>m.inp.findIndex(x=>x&&x.type===type));
+  if(ingredientSlots.every((i,n)=>i>=0&&ingredientSlots.indexOf(i)===n)&&m.out.includes(null)){
+   ingredientSlots.forEach(i=>m.inp[i]=null);m.product=m.recipe;m.busy=true;m.prog=0;if(open())refresh()
+  }}
+ if(m.busy){m.prog=Math.min(1,m.prog+dt/6);
+  if(m.prog>=1){const o=m.out.indexOf(null);if(o>=0){m.out[o]={type:m.product,id:++uid,amt:m.product==='premiumFeed'?200:100};const productName=FEED_RECIPES[m.product].name;m.busy=false;m.product=null;m.prog=0;toast(productName+' fertig'+(m.out[o].type==='premiumFeed'?' – doppelte Sättigung':''));if(open())refresh()}}}
+ const mb=$('mbar');if(mb)mb.style.width=m.prog*100+'%';
+}
+function updateWormMachine(dt){
+ const m=wormMachine,open=()=>current&&current.title==='Wurmzucht'&&!drag;
+ if(!m.busy){const i=m.inp.findIndex(x=>x&&(x.type==='apple'||x.type==='dogfood'));
+  if(i>=0&&m.out.includes(null)){m.inp[i]=null;m.busy=true;m.prog=0;if(open())refresh()}}
+ if(m.busy){m.prog=Math.min(1,m.prog+dt/6);
+  if(m.prog>=1){const o=m.out.indexOf(null);if(o>=0){m.out[o]={type:'worm',id:++uid};m.busy=false;m.prog=0;toast('Würmer fertig');if(open())refresh()}}}
+ const wb=$('wbar');if(wb)wb.style.width=m.prog*100+'%';
+}
+function updateDogMachine(dt){
+ const m=dogMachine,open=()=>current&&current.title==='Hundefutter-Verarbeitung'&&!drag;
+ if(!m.busy){const i=m.inp.findIndex(x=>x&&(x.type==='quail'||x.type==='rooster'));
+  if(i>=0&&m.out.includes(null)){m.inp[i]=null;m.busy=true;m.prog=0;if(open())refresh()}}
+ if(m.busy){m.prog=Math.min(1,m.prog+dt/6);
+  if(m.prog>=1){const o=m.out.indexOf(null);if(o>=0){m.out[o]={type:'dogfood',id:++uid};m.busy=false;m.prog=0;toast('Hundefutter-Dose für den Hofladen ist fertig');if(open())refresh()}}}
+ const db=$('dbar');if(db)db.style.width=m.prog*100+'%';
+}
+function updateFeed(dt){
+ let emptied=false;
+ boxes.forEach(b=>{let need=b.slots.filter(isAdultQuail).length*.15*dt+b.chicks.filter(Boolean).length*.05*dt;
+  for(let i=b.feed.length-1;i>=0&&need>0;i--){const s=b.feed[i];if(!s)continue;const e=Math.min(s.amt,need);s.amt-=e;need-=e;if(s.amt<=.001){b.feed[i]=null;emptied=true}}
+  b.feedTotal=b.feed.reduce((n,s)=>n+(s?s.amt:0),0)});
+ document.querySelectorAll('.fbar').forEach(b=>b.style.width=Math.min(38,Math.max(0,b._it.amt)*.38)+'px');
+ const fl=$('fl');if(fl&&fl._box)fl.textContent='Füllstand: '+Math.round(fl._box.feedTotal||0)+' Einheiten';
+ if(emptied&&current&&!drag)refresh();
+}
+function updateEggs(dt){
+ boxes.forEach(b=>{
+  const hens=b.slots.filter(x=>x&&x.type==='quail'),roosters=b.slots.filter(x=>x&&x.type==='rooster');
+  if(!hens.length||!(b.feedTotal>0)||!b.eggs.includes(null)){b.eggProgress=0;return}
+  b.eggProgress+=hens.length*dt;
+  while(b.eggProgress>=EGG_LAY_INTERVAL_SECONDS){
+   const i=b.eggs.indexOf(null);if(i<0){b.eggProgress=0;break}
+   const hen=hens[Math.floor(Math.random()*hens.length)],rooster=roosters.length?roosters[Math.floor(Math.random()*roosters.length)]:null;
+   const egg={type:'egg',celadonGenotype:celadonGenotypeOf(hen),fertilized:!!rooster,id:++uid};
+   if(rooster){
+    egg.genotype=inheritGenotype(hen,rooster);
+    egg.goldGenotype=inheritGenotype(hen,rooster,true);
+    egg.tenebrosusGenotype=inheritTenebrosusGenotype(hen,rooster);
+    egg.rotkopfGenotype=inheritRotkopfGenotype(hen,rooster);
+    egg.scheckungGenotype=inheritScheckungGenotype(hen,rooster);
+    egg.brownPaternalAllele=brownGenotypeOf(rooster)[Math.random()<.5?0:1];
+    egg.brownMaternalAllele=brownGenotypeOf(hen)[0];
+    egg.embryoCeladonGenotype=inheritCeladonGenotype(hen,rooster);
+   }
+   b.eggs[i]=egg;b.eggProgress-=EGG_LAY_INTERVAL_SECONDS;
+   if(current&&current.title.startsWith(b.name))refresh();
+  }
+ });
+}
+function updateChicks(){
+ let matured=0,refreshOpenBox=false;
+ boxes.filter(b=>b.nursery).forEach(b=>{
+  let boxMatured=0;
+  if(b.feedTotal>0)b.chicks.forEach((ch,i)=>{
+   if(!ch)return;
+   if(!Number.isFinite(ch.hatchDay))ch.hatchDay=gameDays;
+   if(quailAgeDaysOf(ch)<CHICK_GROWTH_DAYS)return;
+   const slot=b.grown.indexOf(null);if(slot<0)return;
+   b.grown[slot]={type:ch.sex==='rooster'?'rooster':'quail',genotype:genotypeOf(ch),goldGenotype:goldGenotypeOf(ch),celadonGenotype:celadonGenotypeOf(ch),tenebrosusGenotype:tenebrosusGenotypeOf(ch),rotkopfGenotype:rotkopfGenotypeOf(ch),scheckungGenotype:scheckungGenotypeOf(ch),brownGenotype:brownGenotypeOf(ch),hatchDay:ch.hatchDay,markColor:ch.markColor,id:ch.id};b.chicks[i]=null;matured++;boxMatured++;
+  });
+  if(boxMatured&&current&&current.title.startsWith(b.name))refreshOpenBox=true;
+ });
+ if(matured){
+  toast('Küken ausgewachsen. Erwachsene Tiere im Abholmenü.');
+  if(refreshOpenBox)refresh();
+ }
+}
+function updateQuailAging(){
+ const containers=[player.slots,assessmentTable.slots,dogMachine.inp,donationBins.wildlife.slots,...cartons.map(carton=>carton.slots)];
+ boxes.forEach(box=>containers.push(box.slots,box.grown));
+ packingBoxes.forEach(pack=>{if(pack)containers.push(pack.slots)});
+ const processed=new Set();let deaths=0;
+ containers.forEach(slots=>slots.forEach((bird,index)=>{
+  if(!isAdultQuail(bird)||processed.has(bird))return;
+  processed.add(bird);
+  if(!Number.isFinite(bird.hatchDay))bird.hatchDay=gameDays;
+  if(quailAgeDaysOf(bird)<QUAIL_LIFESPAN_DAYS)return;
+  slots[index]=makeDeadQuail(bird);deaths++;
+  const pack=packingBoxes.find(item=>item&&item.slots===slots);
+  if(pack){
+   pack.status='packing';
+   const shipmentIndex=shipments.indexOf(pack);if(shipmentIndex>=0)shipments.splice(shipmentIndex,1);
+  }
+ }));
+ if(deaths){
+  toast(`${deaths} Wachtel${deaths===1?' ist':'n sind'} gestorben. Tote Tiere können im Mülleimer entsorgt werden.`);
+  if(!drag)refresh();
+ }
+}
+function updateIncubator(dt){
+ const isOpen=()=>current&&current.title==='Brutautomat'&&!drag;
+ const completed=[];let needsRefresh=false;
+ incubator.groups.forEach((group,groupIndex)=>{
+  if(group.enabled&&!group.busy&&canStartIncubatorBatch(group)){
+   group.batchEggs=incubatorEggs(group);group.busy=true;group.prog=0;needsRefresh=true;
+  }
+  if(!group.enabled||!group.busy)return;
+  const batch=group.batchEggs.filter(egg=>group.inp.includes(egg));
+  if(!batch.length){
+   group.enabled=false;group.busy=false;group.prog=0;group.batchEggs=[];
+   needsRefresh=true;return;
+  }
+  group.prog=Math.min(1,group.prog+dt/(GAME_DAY_SECONDS*INCUBATION_DAYS));
+  if(group.prog<1)return;
+  const fertile=batch.filter(egg=>egg.fertilized!==false),freeOutputSlots=[];
+  group.out.forEach((item,index)=>{if(!item)freeOutputSlots.push(index)});
+  if(freeOutputSlots.length<fertile.length)return;
+  let hatched=0,rejected=0,outputIndex=0;
+  const batchMarkColor=batch.length&&batch.every(egg=>(egg.markColor||'')===(batch[0].markColor||''))?batch[0].markColor||'':'';
+  batch.forEach(egg=>{
+   const inputIndex=group.inp.indexOf(egg);
+   if(inputIndex<0)return;
+   group.inp[inputIndex]=null;
+   if(egg.fertilized===false){rejected++;return}
+   const sex=group.sexBalance===0?(Math.random()<.5?'rooster':'quail'):group.sexBalance>0?'quail':'rooster';
+   group.sexBalance+=sex==='rooster'?1:-1;
+   const chick=newChick(sex,genotypeOf(egg),goldGenotypeOf(egg),embryoCeladonGenotypeOf(egg),tenebrosusGenotypeOf(egg),rotkopfGenotypeOf(egg),scheckungGenotypeOf(egg),brownGenotypeForEgg(egg,sex));
+   const markColor=group.markColor||batchMarkColor;
+   if(markColor)chick.markColor=markColor;
+   group.out[freeOutputSlots[outputIndex++]]=chick;hatched++;
+  });
+  group.enabled=false;group.busy=false;group.prog=0;group.batchEggs=[];
+  if(hatched||rejected){
+   const summary=[];
+   if(hatched)summary.push(`${hatched} Küken aus Stamm ${groupIndex+1} geschlüpft`);
+   if(rejected)summary.push(`${rejected} unbefruchtete Eier aus Stamm ${groupIndex+1} aussortiert`);
+   completed.push(summary.join(', '));
+  }
+  needsRefresh=true;
+ });
+ if(completed.length)toast(`Brut abgeschlossen: ${completed.join('; ')}`);
+ if(needsRefresh&&(isOpen()||current&&current.title.startsWith('Sortierspiel – Stamm ')&&!drag))refresh();
+ if(isOpen()){
+  const group=incubator.groups[selectedIncubatorGroup],bar=$('hbar'),timer=$('incubatorTimer');
+  if(bar)bar.style.width=group.prog*100+'%';
+  if(timer)timer.textContent=incubatorTimerText(group);
+ }
+}
+function updateShop(dt){
+ const q=customer;
+ if(q.state==='idle'){q.timer-=dt;if(q.timer<=0){q.x=-50;q.purchase=chooseShopStock();q.hasDog=!!q.purchase&&q.purchase.type==='dogfood';q.appearance=randomInteger(0,shopCustomerSprites.crops.length-1);q.state='approach'}}
+ else if(q.state==='approach'){q.x+=65*dt;if(q.x>=shopR[0]+shopR[2]/2){q.x=shopR[0]+shopR[2]/2;q.state='browse';q.timer=1}}
+ else if(q.state==='browse'){
+  q.timer-=dt;
+  if(q.timer<=0){
+   const stock=q.purchase&&q.purchase.slots[q.purchase.index]===q.purchase.item?q.purchase:chooseShopStock(q.hasDog);
+   q.purchase=stock;
+   if(stock){
+    const price=SHOP_SALE_PRICES[stock.type];
+    stock.slots[stock.index]=null;player.money+=price;toast(`Ein Kunde hat ${SHOP_SALE_NAMES[stock.type]} gekauft (+${euro(price)})`);
+    tryPackEggCarton();
+    if(current&&current.title==='Hofladen'&&!drag)refresh();
+   }
+   q.state='leave';
+  }
+ }else if(q.state==='leave'){q.x+=75*dt;if(q.x>W+50){q.state='idle';q.hasDog=false;q.purchase=null;q.timer=2+Math.random()*4}}
+ const cash=$('shopMoney');if(cash)cash.textContent='Spielerkonto: '+euro(player.money);
+ const account=$('computerBalance');if(account)account.textContent='Spielerkonto: '+euro(player.money);
+ const inventoryAccount=$('playerBalance');if(inventoryAccount)inventoryAccount.textContent='Spielerkonto: '+euro(player.money);
+}
+function updateDonationVisitors(dt){
+ Object.values(donationBins).forEach(bin=>{
+  const visitor=bin.visitor,hasItems=bin.slots.some(item=>item&&(bin!==donationBins.wildlife||item.type!=='deadQuail')),target=donationBinR(bin)[0]+donationBinR(bin)[2]/2;
+  if(visitor.state==='idle'){
+   if(hasItems){visitor.state='waiting';visitor.timer=donationPickupDelaySeconds(bin)}
+  }else if(visitor.state==='waiting'){
+   if(!hasItems){visitor.state='idle';return}
+   visitor.timer-=dt;
+   if(visitor.timer<=0){visitor.x=-75;visitor.state='approach'}
+  }else if(visitor.state==='approach'){
+   visitor.x=Math.min(target,visitor.x+75*dt);
+   if(visitor.x>=target){visitor.state='pickup';visitor.timer=.9}
+  }else if(visitor.state==='pickup'){
+   visitor.timer-=dt;
+   if(visitor.timer<=0){
+    let collected=0;
+    bin.slots.forEach((item,index)=>{if(item&&(bin!==donationBins.wildlife||item.type!=='deadQuail')){bin.slots[index]=null;collected++}});
+    if(collected){
+     toast(`${bin.name}: ${collected} ${bin===donationBins.eggs?'Ei(er)':'Tier(e)'} kostenlos abgeholt`);
+     if(current&&current.title===bin.name&&!drag)refresh();
+    }
+    visitor.state='leaving';
+   }
+  }else if(visitor.state==='leaving'){
+   visitor.x+=85*dt;
+   if(visitor.x>W+80){
+    if(visitor.queued||hasItems){visitor.queued=false;visitor.state='waiting';visitor.timer=donationPickupDelaySeconds(bin)}
+    else visitor.state='idle';
+   }
+  }
+ });
+}
+function updateTrashBin(){
+ let expired=0;
+ trashBin.inp.forEach((item,index)=>{
+  if(item&&item.trashExpiresAt<=t){delete item.trashExpiresAt;trashBin.inp[index]=null;expired++}
+ });
+ if(expired){
+  toast(`${expired} Gegenstand${expired===1?'':'e'} endgültig aus dem Mülleimer gelöscht.`);
+  if(current&&current.title==='Mülleimer'&&!drag)refresh();
+ }
+ const items=trashBin.inp.filter(Boolean),nextExpiry=items.length?Math.min(...items.map(item=>item.trashExpiresAt)):null;
+ const status=$('trashCountdown');
+ if(status){
+  const message=nextExpiry===null?'Der Mülleimer ist leer.':`Ältester Gegenstand wird in ${Math.max(0,Math.ceil(nextExpiry-t))} Sekunden gelöscht.`;
+  if(status.textContent!==message)status.textContent=message;
+ }
+ const grid=$('trashGrid');
+ if(grid)Array.from(grid.children).forEach((slot,index)=>{
+  const item=trashBin.inp[index];
+  slot.title=item?`Löscht in ${Math.max(0,item.trashExpiresAt-t).toFixed(1)} Sekunden`:''});
+}
+function drawWoodenCrate(x,y,w,h){
+ if(woodenCrateImage.complete&&woodenCrateImage.naturalWidth){
+  const width=Math.min(w,h*woodenCrateImage.naturalWidth/woodenCrateImage.naturalHeight);
+  c.drawImage(woodenCrateImage,x+(w-width)/2,y,width,h);
+ }else{
+  c.fillStyle='#0004';c.fillRect(x+4,y+h-1,w,5);
+  c.fillStyle='#8b552d';c.fillRect(x,y+8,w,h-8);
+  c.fillStyle='#b98148';c.fillRect(x+4,y+4,w-8,h-12);
+  c.strokeStyle='#5b351d';c.lineWidth=2;c.strokeRect(x+1,y+8,w-2,h-9);
+  c.fillStyle='#d5a76f';c.fillRect(x-2,y+5,w+4,7);
+  c.strokeStyle='#6b4122';c.lineWidth=1;c.strokeRect(x-2,y+5,w+4,7);
+ }
+}
+function drawCrateLabel(x,y,label,bold=true){
+ c.save();c.font=`${bold?'bold ':''}8px Georgia`;c.textAlign='center';
+ const width=c.measureText(label).width+6;
+ c.fillStyle='#4b2f19';c.fillRect(x-width/2,y-8,width,10);
+ c.fillStyle='#f8efd9';c.fillText(label,x,y);c.restore();
+}
+function drawDonationBoxes(){
+ Object.values(donationBins).forEach(bin=>{
+  const[x,y,w,h]=donationBinR(bin),count=bin.slots.filter(Boolean).length;
+  drawWoodenCrate(x,y,w,h);
+  drawCrateLabel(x+w/2,y+25,bin===donationBins.eggs?'EIER FÜR KITA':'WILDVOGELHILFE');
+  if(count)drawCrateLabel(x+w/2,y+36,`${count} Spende(n)`,false);
+ });
+ Object.values(donationBins).forEach(bin=>drawDonationVisitor(bin));
+}
+function drawTrashCan(){
+ const[x,y,w,h]=trashCanR;
+ c.fillStyle='#0004';c.fillRect(x+12,y+h-5,w-20,5);
+ c.fillStyle='#52635b';c.fillRect(x+14,y+16,w-28,h-22);
+ c.strokeStyle='#293a34';c.lineWidth=2;c.strokeRect(x+14,y+16,w-28,h-22);
+ c.fillStyle='#738278';c.fillRect(x+9,y+11,w-18,7);c.strokeRect(x+9,y+11,w-18,7);
+ c.fillStyle='#293a34';c.fillRect(x+25,y+7,12,4);
+ c.fillStyle='#e3d8bd';c.font='bold 8px Georgia';c.textAlign='center';c.fillText('MÜLL',x+w/2,y+39);c.textAlign='start';
+}
+function drawDonationPerson(x,y,shirt,adult=false,hat=false){
+ const s=adult?1:.72,step=Math.sin(t*9+x*.04)*1.5;
+ c.save();c.translate(x,y);c.scale(s,s);
+ c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(0,0,7,2.5,0,0,7);c.fill();
+ c.fillStyle='#33271e';c.fillRect(-4,-10+step,3,10);c.fillRect(2,-10-step,3,10);
+ c.fillStyle=shirt;c.fillRect(-6,-27,12,17);
+ c.fillStyle='#e2b78e';c.beginPath();c.arc(0,-33,5.5,0,7);c.fill();
+ c.fillStyle='#513b2c';c.beginPath();c.arc(0,-35,5,Math.PI,0);c.fill();
+ if(hat){c.fillStyle='#38434a';c.fillRect(-8,-40,16,3);c.fillRect(-5,-45,10,6)}
+ c.restore();
+}
+function drawPuppetSprite(crop,x,y,height,phase){
+ const [sx,sy,sw,sh]=crop,width=height*sw/sh,bob=Math.sin(t*8+phase)*1.2,wobble=Math.sin(t*7+phase)*.07;
+ c.save();c.translate(x,y+bob);c.rotate(wobble);
+ c.drawImage(daycareSprites.image,sx,sy,sw,sh,-width/2,-height,width,height);
+ c.restore();
+}
+function drawDonationVisitor(bin){
+ const visitor=bin.visitor;
+ if(!['approach','pickup','leaving'].includes(visitor.state))return;
+ const y=443;
+ if(bin===donationBins.eggs){
+  daycareSprites.children.forEach((crop,index)=>drawPuppetSprite(crop,visitor.x-52+index*17,y,32,index*.8));
+  drawPuppetSprite(daycareSprites.teacher,visitor.x+39,y,44,4);
+  if(visitor.state==='leaving'){
+   c.fillStyle='#9a6c38';c.fillRect(visitor.x+31,y-27,14,9);
+   c.fillStyle='#f8efd9';c.beginPath();c.ellipse(visitor.x+38,y-29,3,4,0,0,7);c.fill();
+  }
+ }else{
+  drawDonationPerson(visitor.x,y,'#75533c',true,true);
+  if(visitor.state==='leaving'){
+   c.fillStyle='#b98148';c.fillRect(visitor.x-15,y-28,19,17);
+   c.strokeStyle='#5b351d';c.strokeRect(visitor.x-15,y-28,19,17);
+  }
+ }
+}
+function drawShop(){
+ const [x,y,w,h]=shopR;
+ if(shopImage.complete&&shopImage.naturalWidth){c.drawImage(shopImage,x,y,w,h);return}
+ c.fillStyle='#704523';c.fillRect(x,y+21,w,h-21);c.strokeStyle='#422816';c.lineWidth=3;c.strokeRect(x,y+21,w,h-21);
+ c.fillStyle='#a33f2b';c.beginPath();c.moveTo(x-6,y+23);c.lineTo(x+10,y);c.lineTo(x+w-10,y);c.lineTo(x+w+6,y+23);c.closePath();c.fill();
+ c.fillStyle='#e7d4a0';c.fillRect(x+12,y+30,w-24,24);c.fillStyle='#3c2a19';c.font='bold 12px Georgia';c.fillText('HOFLADEN',x+23,y+47);
+ c.fillStyle='#b9e0e8';c.fillRect(x+10,y+65,39,30);c.strokeStyle='#50321d';c.strokeRect(x+10,y+65,39,30);
+ c.fillStyle='#704523';c.fillRect(x+62,y+57,34,58);c.fillStyle='#51331d';c.fillRect(x+75,y+77,3,3);
+ c.fillStyle='#f8efd9';c.fillRect(x+54,y+54,48,8);c.fillStyle='#9f3c2a';c.fillRect(x+54,y+54,24,8);
+ c.fillStyle='#fff';c.font='bold 10px Georgia';c.fillText('Eier',x+65,y+h-5);
+}
+function drawCustomer(){
+ const q=customer;if(q.state==='idle')return;
+ const step=q.state==='approach'||q.state==='leave'?Math.sin(t*9)*2:0;
+ const image=q.hasDog?shopCustomerSprites.dog:shopCustomerSprites.people;
+ if(image.complete&&image.naturalWidth){
+  const [sx,sy,sw,sh]=q.hasDog?shopCustomerSprites.dogCrop:shopCustomerSprites.crops[q.appearance],height=PLAYER_HEIGHT*425/460,width=height*sw/sh;
+  c.save();c.translate(q.x,q.y);c.rotate(step*.02);c.imageSmoothingEnabled=false;
+  c.drawImage(image,sx,sy,sw,sh,q.hasDog?-width*.28:-width/2,-height,width,height);c.restore();
+  return;
+ }
+ c.save();c.translate(q.x,q.y);
+ if(q.hasDog){
+  c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(20,0,12,2.5,0,0,7);c.fill();
+  c.strokeStyle='#65452e';c.lineWidth=1.2;c.beginPath();c.moveTo(9,-17);c.lineTo(23,-13);c.stroke();
+  c.strokeStyle='#754a2c';c.lineWidth=2;c.beginPath();c.moveTo(12,-11);c.lineTo(8,-16);c.stroke();
+  c.fillStyle='#9b7049';c.beginPath();c.ellipse(19,-10,8,5,0,0,7);c.fill();
+  c.beginPath();c.ellipse(27,-14,5,4,0,0,7);c.fill();
+  c.fillStyle='#754a2c';c.beginPath();c.moveTo(25,-17);c.lineTo(23,-21);c.lineTo(28,-18);c.closePath();c.fill();
+  c.fillStyle='#b88a5e';c.beginPath();c.ellipse(31,-13,3,2,0,0,7);c.fill();
+  c.fillStyle='#33271e';c.fillRect(25+step,-7,2,6);c.fillRect(30-step,-7,2,6);
+  c.fillStyle='#b8442f';c.fillRect(23,-12,5,2);
+  c.fillStyle='#2b2118';c.beginPath();c.arc(28,-15,0.8,0,7);c.fill();
+ }
+ c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(0,0,9,3,0,0,7);c.fill();
+ c.fillStyle='#527b91';c.fillRect(-6,-21,12,16);c.fillStyle='#3f3229';c.fillRect(-5+step,-7,4,7);c.fillRect(1-step,-7,4,7);
+ c.fillStyle='#d5a77f';c.beginPath();c.arc(0,-27,6,0,7);c.fill();c.fillStyle='#55402d';c.fillRect(-6,-32,12,3);
+ c.fillStyle='#6b4c32';c.fillRect(7,-20,6,11);c.restore();
+}
+const drawIncubator=()=>{
+ const [x,y,w,h]=incubatorR;
+ c.fillStyle='#0004';c.fillRect(x-3,y+h-2,w+6,5);
+ c.fillStyle='#9a9e91';c.fillRect(x,y+15,w,h-15);c.strokeStyle='#343a33';c.lineWidth=3;c.strokeRect(x,y+15,w,h-15);
+ c.fillStyle='#555c55';c.fillRect(x+8,y+24,w-16,40);c.fillStyle='#d5c997';c.fillRect(x+12,y+28,w-24,32);
+ for(let i=0;i<3;i++){c.fillStyle='#fff4d8';c.beginPath();c.ellipse(x+25+i*16,y+45,6,9,0,0,7);c.fill()}
+ c.fillStyle='#2e373b';c.fillRect(x+13,y+70,w-26,5);c.fillStyle='#b8442f';c.fillRect(x+12,y+5,18,10);
+ c.fillStyle=incubator.groups.some(group=>group.enabled)?'#7fe05a':'#d0ad4a';c.beginPath();c.arc(x+w-13,y+10,5,0,7);c.fill();
+ c.fillStyle='#fff';c.font='bold 10px Georgia';c.fillText('Brutautomat',x+2,y+h+13);
+};
+function drawOrderBoard(){
+ const [x,y,w,h]=boardR;
+ c.fillStyle='#5a3b20';c.fillRect(x-4,y-4,w+8,h+8);c.fillStyle='#211c17';c.fillRect(x,y,w,h);
+ c.strokeStyle='#d5b879';c.lineWidth=2;c.strokeRect(x,y,w,h);
+ c.fillStyle='#f4e3b2';c.font='bold 9px Georgia';c.fillText('KUNDENAUFTRÄGE',x+5,y+13);
+ customerOrders.forEach((order,i)=>{
+  c.fillStyle=order?'#f4e3b2':'#93846e';c.font='8px Georgia';
+  const label=order?`${i+1}. ${order.count} ${ORDER_NAMES[order.type]}${order.roosterCount?'+H':''} · ${formatCustomerOrderPayout(order)}`:`${i+1}. frei`;
+  c.fillText(label,x+5,y+27+i*9,w-10);
+ });
+}
+function drawStorageShelf(){
+ const [x,y,w,h]=shelfR;
+ c.fillStyle='#0004';c.fillRect(x+4,y+h-2,w-2,6);
+ c.fillStyle='#61401f';c.fillRect(x+7,y+10,w-14,h-10);
+ c.fillStyle='#8c6338';c.fillRect(x+13,y+15,w-26,h-20);
+ c.fillStyle='#d8b878';c.font='bold 11px Georgia';c.fillText('VORRATSREGAL',x+20,y+31);
+ for(let row=0;row<3;row++){
+  const sy=y+47+row*27;
+  c.fillStyle='#704523';c.fillRect(x+10,sy,w-20,5);
+  c.fillStyle='#b88a52';c.fillRect(x+10,sy-2,w-20,2);
+ }
+ const shelfItems=[
+  {type:'egg',label:'Eier'},
+  {type:'eggCarton',label:'Eierkartons'},
+  {type:'feed',label:'Wachtelfutter'},
+  {type:'premiumFeed',label:'Premiumfutter'},
+  {type:'chickFeed',label:'Kükenfutter'}
+ ];
+ shelfItems.forEach((entry,index)=>{
+  const items=storageShelf.filter(item=>item&&item.type===entry.type);
+  if(!items.length)return;
+  const icon=itemIcon(items[0]),image=(drawStorageShelf.images[icon]||(drawStorageShelf.images[icon]=new Image()));
+  if(!image.src)image.src=icon;
+  if(image.complete&&image.naturalWidth)c.drawImage(image,x+15,y+35+index*22,22,22);
+  c.fillStyle='#f8efd9';c.font='9px Georgia';c.fillText(`${entry.label} ×${items.length}`,x+42,y+50+index*22);
+ });
+ c.fillStyle='#fff';c.font='10px Georgia';c.fillText('Eier & Futter',x+33,y+h-7);
+}
+drawStorageShelf.images={};
+function drawBoxInfoBoard(index){
+ const[x,y,w,h]=boxInfoR(index);
+ c.fillStyle='#3c2616';c.fillRect(x-2,y-2,w+4,h+4);
+ c.fillStyle='#e3cb91';c.fillRect(x,y,w,h);
+ c.strokeStyle='#8c6338';c.lineWidth=2;c.strokeRect(x+2,y+2,w-4,h-4);
+ c.fillStyle='#5a3b20';c.font='bold 9px Georgia';c.fillText('INFO',x+6,y+16);
+ c.fillStyle='#a94d38';c.beginPath();c.arc(x+w-6,y+6,2,0,7);c.fill();
+}
+function drawAssessmentTable(){
+ const [x,y,w]=assessmentTableR,top=y+72,bird=assessmentTable.slots[0];
+ c.fillStyle='#0004';c.fillRect(x+5,y+145,w-10,6);
+ c.fillStyle='#65401f';c.fillRect(x+15,top+10,12,72);c.fillRect(x+w-27,top+10,12,72);
+ c.fillStyle='#8c5c32';c.fillRect(x+5,top,w-10,15);c.strokeStyle='#4b2f19';c.lineWidth=3;c.strokeRect(x+5,top,w-10,15);
+ c.fillStyle='#f6f0df';c.fillRect(x+20,y+28,w-40,72);c.strokeStyle='#b7a987';c.lineWidth=1.5;c.strokeRect(x+20,y+28,w-40,72);
+ c.strokeStyle='#d3c8ae';c.lineWidth=1;
+ for(let row=0;row<5;row++){c.beginPath();c.moveTo(x+25,y+35+row*13);c.lineTo(x+w-25,y+35+row*13);c.stroke()}
+ if(bird){
+  if(bird.type==='deadQuail'){c.save();c.filter='grayscale(1) brightness(.55)'}
+  drawQuail(c,x+w/2,y+97,1.05,1,0,bird.type==='rooster'||bird.sex==='rooster',genotypeOf(bird),goldGenotypeOf(bird),tenebrosusGenotypeOf(bird),rotkopfGenotypeOf(bird),scheckungGenotypeOf(bird),brownGenotypeOf(bird));
+  if(bird.type==='deadQuail')c.restore();
+ }else{
+  c.fillStyle='#65401f';c.font='11px Georgia';c.textAlign='center';c.fillText('1 Tier einsetzen',x+w/2,y+76);c.textAlign='start';
+ }
+ c.fillStyle='#fff';c.font='bold 11px Georgia';c.fillText('Beurteilungstisch',x+6,top+36);
+}
+function drawPackingBoxes(){
+ packingBoxes.forEach((p,i)=>{
+  const [x,y,w,h]=packingR(i);
+  c.fillStyle='#a97a48';c.fillRect(x,y+8,w,h-8);c.strokeStyle='#5d3b20';c.lineWidth=2;c.strokeRect(x,y+8,w,h-8);
+  c.fillStyle='#d0aa72';c.fillRect(x+5,y,w-10,15);c.strokeRect(x+5,y,w-10,15);
+  c.fillStyle='#634321';c.fillRect(x+w/2-3,y+8,6,h-8);
+  c.fillStyle=p&&p.status==='ready'?'#f4e3b2':'#fff';c.font='bold 10px Georgia';
+  const label=p===truck.pack&&truck.carrying?'WIRD GETRAGEN':p?`${p.slots.filter(Boolean).length}/${customerOrderItemCount(p.order)} ${orderName(p.order)}`:'LEER';
+  c.fillText(label,x+3,y+h-5);
+ });
+}
+function drawCellarHatch(){
+ const [x,y,w,h]=cellarHatchR;
+ c.fillStyle='#3b281c';c.fillRect(x-4,y-4,w+8,h+8);
+ c.fillStyle='#a57543';c.fillRect(x,y,w,h);
+ c.strokeStyle='#694626';c.lineWidth=2;
+ for(let i=1;i<4;i++){c.beginPath();c.moveTo(x+i*w/4,y);c.lineTo(x+i*w/4,y+h);c.stroke()}
+ c.fillStyle='#51453a';c.fillRect(x+10,y+4,13,5);c.fillRect(x+w-23,y+4,13,5);
+ c.strokeStyle='#e2c47e';c.lineWidth=3;c.beginPath();c.arc(x+w/2,y+h-14,6,0,Math.PI*2);c.stroke();
+ c.fillStyle='#fff4d8';c.font='bold 11px Georgia';c.textAlign='center';c.fillText('KELLER',x+w/2,y+20);c.textAlign='start';
+}
+function drawMachine(){
+ const [x,y,w,h]=machineR,sh=machine.busy?Math.sin(t*40)*.8:0;
+ c.save();c.translate(sh,0);
+ c.fillStyle='#0003';c.fillRect(x-4,y+h-3,w+14,6);
+ c.fillStyle='#6d7a80';c.fillRect(x,y+22,w,h-22);c.fillStyle='#4f5b61';c.fillRect(x,y+22,w,6);c.strokeStyle='#2e373b';c.lineWidth=3;c.strokeRect(x,y+22,w,h-22);
+ c.fillStyle='#8a6a48';c.beginPath();c.moveTo(x+8,y+22);c.lineTo(x+w-8,y+22);c.lineTo(x+w-22,y);c.lineTo(x+22,y);c.closePath();c.fill();c.stroke();   // Trichter
+ drawApple(c,x+w/2,y+9,6);
+ c.fillStyle='#2e373b';c.fillRect(x+w,y+h-26,12,8);                                                                                         // Auslauf
+ const a=machine.busy?t*6:0;c.strokeStyle='#d9bf86';c.lineWidth=3;c.beginPath();c.arc(x+22,y+52,12,0,7);c.moveTo(x+22,y+52);c.lineTo(x+22+Math.cos(a)*12,y+52+Math.sin(a)*12);c.stroke(); // Schwungrad
+ c.fillStyle=machine.busy?'#7fe05a':'#b8442f';c.beginPath();c.arc(x+w-16,y+40,4,0,7);c.fill();
+ c.fillStyle='#fff';c.font='bold 11px Georgia';c.fillText('Futtermühle',x+6,y+h-7);
+ c.restore();
+}
+function drawWormMachine(){
+ const [x,y,w,h]=wormMachineR;
+ drawWoodenCrate(x,y,w,h);
+ drawCrateLabel(x+w/2,y+27,'WURMZUCHT');
+ const crateWidth=woodenCrateImage.complete&&woodenCrateImage.naturalWidth?Math.min(w,h*woodenCrateImage.naturalWidth/woodenCrateImage.naturalHeight):w;
+ c.fillStyle=wormMachine.busy?'#7fe05a':'#d0ad4a';c.beginPath();c.arc(x+w/2+crateWidth/2-5,y+8,3,0,7);c.fill();
+}
+function drawDogMachine(){
+ const [x,y,w,h]=dogMachineR;
+ if(dogMachineImage.complete&&dogMachineImage.naturalWidth){
+  const height=Math.min(h,w*dogMachineImage.naturalHeight/dogMachineImage.naturalWidth),width=height*dogMachineImage.naturalWidth/dogMachineImage.naturalHeight;
+  c.drawImage(dogMachineImage,x+(w-width)/2,y+h-height,width,height);
+  drawCrateLabel(x+w/2,y+h-4,'DOSENMASCHINE');
+  c.fillStyle=dogMachine.busy?'#7fe05a':'#b8442f';c.beginPath();c.arc(x+w*.39,y+h-height+height*.35,3,0,7);c.fill();
+  return;
+ }
+ c.fillStyle='#0003';c.fillRect(x-3,y+h-3,w+8,6);
+ c.fillStyle='#6d7a80';c.fillRect(x,y+22,w,h-22);c.strokeStyle='#2e373b';c.lineWidth=3;c.strokeRect(x,y+22,w,h-22);
+ c.fillStyle='#8a6a48';c.beginPath();c.moveTo(x+8,y+22);c.lineTo(x+w-8,y+22);c.lineTo(x+w-22,y);c.lineTo(x+22,y);c.closePath();c.fill();c.stroke();
+ c.fillStyle='#9faeae';c.fillRect(x+12,y+30,w-24,28);c.strokeStyle='#343a3a';c.strokeRect(x+12,y+30,w-24,28);
+ c.fillStyle='#6b6b65';c.fillRect(x+31,y+34,20,20);c.fillStyle='#d3d0c6';c.fillRect(x+33,y+35,16,17);c.fillStyle='#9f4d36';c.fillRect(x+34,y+40,14,8);
+ c.fillStyle='#2e373b';c.fillRect(x+w,y+h-26,12,8);c.fillStyle='#d9bf86';c.lineWidth=3;c.beginPath();c.arc(x+19,y+66,9,0,7);c.stroke();
+ c.fillStyle=dogMachine.busy?'#7fe05a':'#b8442f';c.beginPath();c.arc(x+w-13,y+40,4,0,7);c.fill();
+ c.fillStyle='#fff';c.font='bold 10px Georgia';c.fillText('Dosenmaschine',x+1,y+h-6);
+}
+function drawApples(){apples.forEach(a=>{if(a.on)drawApple(c,a.x,a.y,a.r)})}
+function drawGround(){ground.forEach(g=>{c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(g.x,g.gy+2,7,2.5,0,0,7);c.fill();drawApple(c,g.x,g.y-5,6)})}
+let treeCache=null;
+function treeLine(){
+ if(!treeCache){treeCache=document.createElement('canvas');treeCache.width=W;treeCache.height=H;const g=treeCache.getContext('2d');
+  TREES.slice(0,4).forEach(a=>drawTree(g,...a));   // hintere Reihe (kleiner)
+  TREES.slice(4).forEach(a=>drawTree(g,...a))}      // vordere Reihe
+ c.drawImage(treeCache,0,0);
+}
+function drawOut(){
+ let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#9fd3ee');g.addColorStop(.5,'#d8eef0');g.addColorStop(.5,'#7fb35a');g.addColorStop(1,'#5f9a45');c.fillStyle=g;c.fillRect(0,0,W,H);
+ c.fillStyle='#c9b27c';c.fillRect(0,350,W,50);                                              // Hofweg
+ landTexture();treeLine();drawApples(); // Hecke
+ if(barnImage.complete&&barnImage.naturalWidth)c.drawImage(barnImage,505,60,290,280);
+ else{
+  c.fillStyle='#9a5a35';c.fillRect(520,130,260,210);
+  c.fillStyle='#7a3f25';for(let i=0;i<13;i++)c.fillRect(520+i*20,130,2,210);
+  c.fillStyle='#5a2d1b';c.beginPath();c.moveTo(505,135);c.lineTo(650,60);c.lineTo(795,135);c.fill();
+  c.fillStyle='#2a1a10';c.fillRect(640,225,80,115);c.strokeStyle='#d8b070';c.lineWidth=3;c.strokeRect(640,225,80,115);
+ }
+ c.fillStyle='#5a3b20';c.fillRect(82,235,10,100);c.fillStyle='#30343a';c.fillRect(62,240,56,36);
+ c.fillStyle='#20262b';c.fillRect(66,244,48,25);c.fillStyle='#8fd0dc';c.fillRect(69,247,42,18);
+ c.fillStyle='#d9b987';c.fillRect(58,276,64,5);c.fillStyle='#555';c.fillRect(83,270,14,3);
+ c.fillStyle='#000';c.font='11px Georgia';c.fillText('Computer',64,350);
+ drawShop();drawTrashCan();
+ drawMachine();drawDogMachine();drawWormMachine();drawTruck();
+ cartons.forEach((k,i)=>{const r=cartonR(k,i);c.fillStyle='#b88a52';c.fillRect(r[0],r[1],r[2],r[3]);c.strokeStyle='#6d4a22';c.lineWidth=2;c.strokeRect(r[0],r[1],r[2],r[3]);
+  c.fillStyle='#d8b878';c.fillRect(r[0]+r[2]/2-4,r[1],8,r[3]);c.fillStyle='#000';c.font='10px Georgia';c.fillText(k.slots.filter(Boolean).length+' Stk.',r[0]+4,r[1]+34)});
+ drawDonationBoxes();drawCustomer();
+}
+function drawTruck(){
+ if(truck.state==='idle'||truck.state==='wait0')return;
+ const x=truck.x,y=truck.state.startsWith('pickup')?435:385;c.fillStyle='#0003';c.fillRect(x,y,220,8);
+ c.fillStyle='#d8d2c0';c.fillRect(x,y-95,150,85);
+ for(let i=0;i<Math.min(truck.pickupCount,4);i++){const px=x+28+(i%2)*44,py=y-30-Math.floor(i/2)*24;c.fillStyle='#b88a52';c.fillRect(px,py,36,18);c.strokeStyle='#6d4a22';c.lineWidth=1;c.strokeRect(px,py,36,18);c.fillStyle='#d8b878';c.fillRect(px+15,py,5,18)}
+ c.fillStyle='#b8442f';c.fillRect(x+150,y-65,65,55);
+ c.fillStyle='#bfe3f2';c.fillRect(x+185,y-58,26,24);c.fillStyle='#222';
+ [30,110,185].forEach(o=>{c.beginPath();c.arc(x+o,y-6,12,0,7);c.fill()});
+}
+function drawPickupDriver(x,y,carrying){
+ const step=Math.sin(t*12)*2;
+ c.save();c.translate(x,y);
+ c.fillStyle='#0003';c.beginPath();c.ellipse(0,0,10,3,0,0,7);c.fill();
+ c.fillStyle='#30343a';c.fillRect(-6,-13+step,4,13);c.fillRect(2,-13-step,4,13);
+ c.fillStyle='#8b5634';c.fillRect(-8,-31,17,19);c.fillStyle='#e2b78e';c.beginPath();c.arc(0,-38,7,0,7);c.fill();
+ c.fillStyle='#41607a';c.fillRect(-8,-46,16,4);c.fillRect(-5,-51,11,6);
+ if(carrying){c.fillStyle='#b88a52';c.fillRect(-17,-31,18,16);c.strokeStyle='#6d4a22';c.lineWidth=1.5;c.strokeRect(-17,-31,18,16);c.fillStyle='#d8b878';c.fillRect(-10,-31,4,16)}
+ c.restore();
+}
+function drawHeatLamp(x,y,w,h){
+ const cx=x+w/2;c.save();
+ c.translate(0,y);c.scale(1,Math.min(1,h/190));
+ const glow=c.createRadialGradient(cx,145,3,cx,145,62);
+ glow.addColorStop(0,'rgba(239,54,45,.24)');glow.addColorStop(1,'rgba(239,54,45,0)');
+ c.fillStyle=glow;c.beginPath();c.ellipse(cx,150,48,60,0,0,7);c.fill();
+ c.strokeStyle='#6b4122';c.lineWidth=3;c.beginPath();c.moveTo(cx,0);c.lineTo(cx,108);c.stroke();
+ c.strokeStyle='#c69a62';c.lineWidth=1;c.beginPath();c.moveTo(cx,1);c.lineTo(cx,108);c.stroke();
+ c.fillStyle='#533d2c';c.fillRect(cx-5,105,10,5);
+ c.fillStyle='#77211d';c.beginPath();c.moveTo(cx-15,110);c.lineTo(cx+15,110);c.lineTo(cx+9,122);c.lineTo(cx-9,122);c.closePath();c.fill();
+ c.fillStyle='#c3342d';c.fillRect(cx-10,121,20,4);
+ c.fillStyle='#ff5848';c.beginPath();c.ellipse(cx,126,5,3,0,0,7);c.fill();
+ c.fillStyle='#ffd2a0';c.beginPath();c.ellipse(cx,126,2,1.5,0,0,7);c.fill();
+ c.restore();
+}
+function drawNurseryRack(firstIndex){
+ const [x,y,w]=boxR(firstIndex),lower=boxR(firstIndex+1),bottom=lower[1]+lower[3];
+ c.fillStyle='#3a2616';c.fillRect(x-6,y-5,8,bottom-y+10);c.fillRect(x+w-2,y-5,8,bottom-y+10);
+ c.fillStyle='#76502e';c.fillRect(x-6,lower[1]-5,w+12,9);c.fillStyle='#b88a52';c.fillRect(x-4,lower[1]-4,w+8,3);
+}
+function drawIn(){
+ c.fillStyle='#6b4a2e';c.fillRect(0,0,W,260);c.fillStyle='#5a3c24';for(let i=0;i<20;i++)c.fillRect(i*40,0,3,260);
+ c.fillStyle='#8a6a48';c.fillRect(0,260,W,H-260);c.fillStyle='#7a5a3a';for(let y=270;y<H;y+=24)c.fillRect(0,y,W,2);
+ tex([0,262,W,H-262],['#7d5d3d','#957550','#6a4c30'],260,7);tex([0,0,W,258],['#5f4128','#755238'],200,3);
+ c.fillStyle='#2a1a10';c.fillRect(0,300,26,130);c.fillStyle='#e0c890';c.font='11px Georgia';c.fillText('Ausgang',0,295);
+ drawCellarHatch();drawNurseryRack(4);drawNurseryRack(9);drawAssessmentTable();
+ boxes.forEach((b,i)=>{
+  const [x,y,w,h]=boxR(i);
+  c.fillStyle='#4a3220';c.fillRect(x,y,w,h);
+  c.fillStyle='#e6cf8f';c.fillRect(x+4,y+h-45,w-8,41);                                       // Sägespäne
+  c.fillStyle='#d4b870';for(let k=0;k<14;k++)c.fillRect(x+8+k*9.5,y+h-40+(k*7)%30,5,2);
+  c.strokeStyle='#2f6b30';c.lineWidth=3;for(let k=0;k<6;k++){c.beginPath();c.moveTo(x+8,y+h-30);c.lineTo(x+40,y+h-80+k*8);c.stroke()} // Tannenäste
+  c.fillStyle='#8c8c88';c.beginPath();c.ellipse(x+w/2+4,y+h-18,26,15,0,Math.PI,0);c.fill();c.fillRect(x+w/2-22,y+h-18,52,12);c.fillStyle='#333';c.beginPath();c.ellipse(x+w/2-20,y+h-12,5,8,0,0,7);c.fill(); // Betonröhre
+  c.fillStyle='#5a3b20';c.fillRect(x+w-44,y+h-26,36,14);                                       // Futtertrog
+  c.fillStyle='#c9a24a';if((b.feedTotal||0)>.5)c.fillRect(x+w-42,y+h-30,32,5);
+  if(!b.nursery){const drinkerY=y+60;c.fillStyle='#7ec0e0';c.fillRect(x+w-30,drinkerY,14,34);c.fillStyle='#ddd';c.fillRect(x+w-32,drinkerY+34,18,8)}
+  if(b.nursery)drawHeatLamp(x,y,w,h);
+  const residents=b.slots.filter(item=>isAdultQuail(item)||(item&&item.type==='deadQuail')),adults=residents.filter(isAdultQuail),deadCount=deadQuailCount(residents),chicks=b.chicks.filter(Boolean),chickCount=chicks.length,grownCount=b.grown.filter(isAdultQuail).length,deadGrownCount=deadQuailCount(b.grown);
+  if(b.nursery){chicks.forEach((_,k)=>{
+   const row=Math.floor(k/5),cx=x+18+(k%5)*24+Math.sin(t*1.2+k*1.7)*5,cy=y+h-45+row*10+(k%3)*1.5+Math.sin(t*2+k)*1.2;
+   drawChick(c,cx,cy,.65,t*1.4+k*.37,Math.sin(t*.8+k*1.7)>=0?1:-1);
+  })}
+  else{residents.forEach((bird,k)=>{
+   const qx=x+18+(k%5)*24+Math.sin(t*1.5+k)*5,qy=y+h-65+Math.floor(k/5)*17+(k%3)*2,dead=bird.type==='deadQuail';
+   if(dead){c.save();c.filter='grayscale(1) brightness(.55)'}
+   drawQuail(c,qx,qy,.62,(k+Math.floor(t/3))%2?1:-1,t*1.4+k*.37,bird.type==='rooster'||bird.sex==='rooster',genotypeOf(bird),goldGenotypeOf(bird),tenebrosusGenotypeOf(bird),rotkopfGenotypeOf(bird),scheckungGenotypeOf(bird),brownGenotypeOf(bird));
+   if(dead)c.restore();
+  })}
+  c.strokeStyle='#c9c2a8';c.lineWidth=1.5;for(let k=0;k<=14;k++){c.beginPath();c.moveTo(x+k*w/14,y+h-60);c.lineTo(x+k*w/14,y+h);c.stroke()} // Gitter
+  c.strokeStyle='#3a2616';c.lineWidth=5;c.strokeRect(x,y,w,h);
+  c.fillStyle='#fff';c.font='bold 13px Georgia';c.fillText(b.nursery?`${b.name}  Aufzucht ${chickCount}/20`:`${b.name}  ${adults.length}/20 Wachteln${deadCount?` · ${deadCount} tot`:''}`,x+8,y+18);
+  if(b.nursery&&(grownCount||deadGrownCount)){c.font='11px Georgia';c.fillText(`Erwachsene: ${grownCount}${deadGrownCount?` · ${deadGrownCount} tot`:''}`,x+8,y+34)}
+  if((adults.length||chickCount)&&!((b.feedTotal||0)>.5)){c.fillStyle='#ff9a8a';c.fillText('Futter leer!',x+8,y+(b.nursery&&grownCount?50:34))}
+  drawBoxInfoBoard(i);
+ });
+ drawOrderBoard();drawPackingBoxes();drawStorageShelf();
+ if(['pickupToBox','pickupGrab','pickupReturn','pickupLoad'].includes(truck.state))drawPickupDriver(truck.driverX,390,truck.carrying);
+ drawIncubator();
+}
+function drawCellar(){
+ c.save();c.scale(CELLAR_SCALE,CELLAR_SCALE);
+ c.fillStyle='#8c7d68';c.fillRect(0,0,W,230);
+ for(let row=0;row<8;row++){
+  const y=row*30;c.fillStyle=row%2?'#9b8b73':'#a39580';c.fillRect(0,y,W,28);
+  c.strokeStyle='#776b5a';c.lineWidth=2;
+  for(let x=(row%2?-40:0);x<W;x+=100){c.beginPath();c.moveTo(x,y);c.lineTo(x,y+28);c.stroke()}
+ }
+ c.fillStyle='#604632';c.fillRect(0,230,W,OUTDOOR_H-230);
+ for(let y=245;y<OUTDOOR_H;y+=27){c.fillStyle='#72543b';c.fillRect(0,y,W,2)}
+ tex([0,232,W,OUTDOOR_H-232],['#785a40','#513b2b','#88664a'],200,12);
+ c.fillStyle='#3c2b21';c.fillRect(26,86,108,155);
+ c.fillStyle='#a57b4f';c.fillRect(32,93,96,142);
+ for(let i=0;i<6;i++){
+  c.fillStyle=i%2?'#8a603c':'#b38758';c.fillRect(36,102+i*21,88,17);
+  c.fillStyle='#5e402a';c.fillRect(36,116+i*21,88,4);
+ }
+ c.fillStyle='#f8e6ba';c.font='bold 14px Georgia';c.textAlign='center';c.fillText('ZUR SCHEUNE',80,79);
+ c.fillStyle='#3d291b';c.fillRect(470,22,280,258);c.fillStyle='#7d512d';c.fillRect(478,30,264,242);
+ const bookColors=['#8b3c32','#c69548','#485f58','#6d4550','#556b38','#b96f43','#435776','#d1ad75'];
+ for(let row=0;row<4;row++){
+  const y=43+row*55;
+  c.fillStyle='#53351f';c.fillRect(485,y,250,47);
+  let x=491;
+  for(let j=0;j<17;j++){
+   const bw=9+(j+row)%4*2,bh=27+(j*7+row*5)%14;
+   c.fillStyle=bookColors[(j+row*3)%bookColors.length];c.fillRect(x,y+44-bh,bw,bh);
+   c.fillStyle='#e5c992';c.fillRect(x+2,y+49-bh,bw-4,2);c.fillRect(x+2,y+38,bw-4,1);
+   x+=bw+2;
+  }
+  c.fillStyle='#ad7743';c.fillRect(482,y+45,256,7);
+ }
+ c.fillStyle='#d9b786';c.font='bold 12px Georgia';c.fillText('BÜCHERREGAL',610,264);
+ c.fillStyle='#a65f4b';c.beginPath();c.ellipse(315,370,202,48,0,0,Math.PI*2);c.fill();
+ c.strokeStyle='#dfb985';c.lineWidth=3;c.beginPath();c.ellipse(315,370,184,39,0,0,Math.PI*2);c.stroke();
+ c.fillStyle='#4b3024';c.fillRect(173,303,18,20);c.fillRect(402,303,18,20);
+ c.fillStyle='#5c362a';c.fillRect(163,216,267,95);
+ c.fillStyle='#9c604a';c.fillRect(172,221,249,50);
+ c.fillStyle='#b87358';c.fillRect(183,228,109,38);c.fillRect(301,228,109,38);
+ c.fillStyle='#b77a5d';c.fillRect(173,269,246,35);
+ c.strokeStyle='#754634';c.lineWidth=2;c.strokeRect(173,269,246,35);c.beginPath();c.moveTo(296,270);c.lineTo(296,303);c.stroke();
+ c.fillStyle='#a36750';c.fillRect(160,249,25,57);c.fillRect(408,249,25,57);
+ c.fillStyle='#e4c88e';c.fillRect(193,236,36,26);c.fillStyle='#7b8b67';c.fillRect(364,236,33,26);
+ c.fillStyle='#57432c';c.fillRect(449,176,5,129);c.fillRect(431,302,40,5);
+ c.fillStyle='#f1d59a';c.beginPath();c.moveTo(433,181);c.lineTo(469,181);c.lineTo(462,157);c.lineTo(440,157);c.closePath();c.fill();
+ c.fillStyle='#5c3c28';c.fillRect(317,349,82,8);c.fillRect(325,357,6,22);c.fillRect(385,357,6,22);
+ c.fillStyle='#f5e4bd';c.fillRect(349,339,20,10);c.fillStyle='#865a3a';c.fillRect(351,341,16,6);
+ c.restore();
+}
+function drawScene(){
+ if(scene==='out'){drawOut();drawGround()}
+ else if(scene==='in')drawIn();
+ else drawCellar();
+}
+function frame(now){
+ const dt=document.hidden?0:Math.min(.05,(now-(frame.l||now))/1000);frame.l=now;
+ if(!player.character){drawScene();requestAnimationFrame(frame);return}
+ update(dt);updateTrashBin();updateApples(dt);updateMachine(dt);updateWormMachine(dt);updateDogMachine(dt);updateIncubator(dt);if(scene==='out')updateShop(dt);updateDonationVisitors(dt);updateFeed(dt);updateEggs(dt);updateChicks();updateQuailAging();
+ drawScene();drawPlayer();
+ requestAnimationFrame(frame);
+}
+refresh();requestAnimationFrame(frame);
+</script></body></html>
